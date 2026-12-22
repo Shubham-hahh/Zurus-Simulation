@@ -1,0 +1,4081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zurus — Demurrage Currency &amp; Economy Stress-Test Sandbox</title>
+  <style>
+    :root {
+      /* Soft slate dark mode — no stark pure black or pure white */
+      --bg-canvas: #161b23;
+      --bg-surface: #1d2430;
+      --bg-surface-2: #232b39;
+      --bg-elevated: #283244;
+      --border: #313c50;
+      --border-soft: #293345;
+
+      /* Soft high-contrast neutral text */
+      --text-primary: #dfe6f0;
+      --text-secondary: #a4b0c4;
+      --text-muted: #75839a;
+
+      /* Pastel pink, rose, and mint accents */
+      --pink: #f4a8c5;
+      --pink-soft: rgba(244, 168, 197, 0.14);
+      --rose: #ee7d9c;
+      --rose-strong: #e36588;
+      --rose-soft: rgba(238, 125, 156, 0.15);
+      --mint: #89e3c4;
+      --mint-strong: #67d3ae;
+      --mint-soft: rgba(137, 227, 196, 0.13);
+
+      /* Supporting soft pastel hues for multi-series clarity */
+      --lavender: #b7b5f0;
+      --lavender-soft: rgba(183, 181, 240, 0.14);
+      --peach: #f2c499;
+      --peach-soft: rgba(242, 196, 153, 0.14);
+      --slate-blue: #8cb7dc;
+      --slate-blue-soft: rgba(140, 183, 220, 0.14);
+
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 10px 30px rgba(10, 14, 22, 0.34);
+      --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(ellipse 900px 420px at 10% -5%, rgba(244, 168, 197, 0.08), transparent 65%),
+        radial-gradient(ellipse 760px 380px at 90% 0%, rgba(137, 227, 196, 0.07), transparent 60%);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.45;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, select {
+      font-family: inherit;
+      font-size: 12.5px;
+      color: var(--text-primary);
+    }
+
+    .app-shell {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header & Control Bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 18px;
+      background: linear-gradient(180deg, var(--bg-surface-2) 0%, var(--bg-surface) 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 240px;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(244, 168, 197, 0.25), rgba(137, 227, 196, 0.25));
+      border: 1px solid rgba(244, 168, 197, 0.42);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--pink);
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title-row h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+    }
+
+    .brand-sub {
+      margin: 1px 0 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      border: 1px solid var(--border);
+      background: var(--bg-canvas);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .pill-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--mint);
+    }
+
+    .pill.mint { border-color: rgba(137, 227, 196, 0.38); background: var(--mint-soft); color: var(--mint); }
+    .pill.rose { border-color: rgba(238, 125, 156, 0.4); background: var(--rose-soft); color: var(--rose); }
+    .pill.pink { border-color: rgba(244, 168, 197, 0.38); background: var(--pink-soft); color: var(--pink); }
+    .pill.peach { border-color: rgba(242, 196, 153, 0.38); background: var(--peach-soft); color: var(--peach); }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.14s ease, border-color 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) { background: #313d52; border-color: #46546e; }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-mint {
+      background: rgba(137, 227, 196, 0.16);
+      border-color: rgba(137, 227, 196, 0.45);
+      color: var(--mint);
+    }
+    .btn-mint:hover:not(:disabled) { background: rgba(137, 227, 196, 0.24); border-color: var(--mint); }
+
+    .btn-pink {
+      background: rgba(244, 168, 197, 0.15);
+      border-color: rgba(244, 168, 197, 0.42);
+      color: var(--pink);
+    }
+    .btn-pink:hover:not(:disabled) { background: rgba(244, 168, 197, 0.24); border-color: var(--pink); }
+
+    .btn-shock {
+      background: rgba(238, 125, 156, 0.18);
+      border-color: rgba(238, 125, 156, 0.55);
+      color: var(--rose);
+    }
+    .btn-shock:hover:not(:disabled) { background: rgba(238, 125, 156, 0.3); border-color: var(--rose); }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .segmented button:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.04); }
+    .segmented button.active { background: var(--pink-soft); color: var(--pink); }
+
+    .divider-v {
+      width: 1px;
+      height: 24px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    /* Shock Alert Banner */
+    .shock-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(90deg, rgba(238, 125, 156, 0.18), rgba(244, 168, 197, 0.08));
+      border: 1px solid rgba(238, 125, 156, 0.5);
+      color: var(--rose);
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .shock-banner.active { display: flex; }
+
+    /* Real-Time Device Clock Sync Bar */
+    .irl-clock-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 9px 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .irl-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .irl-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .irl-input-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px 6px 2px 8px;
+    }
+
+    .irl-input-wrap input {
+      width: 66px;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+      text-align: right;
+    }
+
+    .irl-input-wrap span {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      white-space: nowrap;
+    }
+
+    .irl-input-wrap button {
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 1px solid rgba(244, 168, 197, 0.4);
+      background: var(--pink-soft);
+      color: var(--pink);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .irl-input-wrap button:hover {
+      background: rgba(244, 168, 197, 0.24);
+      border-color: var(--pink);
+    }
+
+    .irl-presets button {
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+
+    .irl-readout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .irl-metric {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .irl-metric strong {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+    .irl-metric.accent-mint strong { color: var(--mint); }
+    .irl-metric.accent-pink strong { color: var(--pink); }
+    .irl-metric.accent-blue strong { color: var(--slate-blue); }
+
+    .irl-sep {
+      width: 1px;
+      height: 14px;
+      background: var(--border);
+    }
+
+    /* Progress Bar */
+    .timeline-bar {
+      height: 4px;
+      background: var(--bg-surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-soft);
+    }
+    .timeline-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--mint), var(--pink), var(--rose));
+      transition: width 0.12s linear;
+    }
+
+    /* Top KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: 100%;
+      height: 2px;
+      background: var(--accent, var(--border));
+      opacity: 0.72;
+    }
+
+    .kpi-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kpi-sub {
+      font-size: 10.2px;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Stock Ticker Strip */
+    .ticker-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .ticker-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 9px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .ticker-left {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .ticker-sym {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text-primary);
+      letter-spacing: 0.03em;
+    }
+    .ticker-name {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ticker-spark {
+      width: 84px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .ticker-right {
+      text-align: right;
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+    }
+    .ticker-price {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .ticker-chg {
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .up { color: var(--mint); }
+    .down { color: var(--rose); }
+    .warn { color: var(--peach); }
+
+    /* Charts Row */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1.32fr 1fr;
+      gap: 12px;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 11px 15px;
+      border-bottom: 1px solid var(--border-soft);
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .panel-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 280px;
+      padding: 8px 10px 6px;
+    }
+
+    .chart-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(22, 27, 35, 0.96);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+      box-shadow: 0 8px 20px rgba(8, 12, 18, 0.5);
+      z-index: 20;
+      opacity: 0;
+      transform: translate(-50%, -105%);
+      transition: opacity 0.08s ease;
+      min-width: 170px;
+      white-space: nowrap;
+    }
+    .chart-tooltip.visible { opacity: 1; }
+
+    /* Exploit & Stress Scorecard */
+    .scorecard {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .score-item {
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .score-item .s-lbl {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .score-item .s-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Main Workspace Grid: Table + Event Log */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1.88fr 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 8px 7px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-surface-2);
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    thead th.num, tbody td.num {
+      text-align: right;
+      font-family: var(--font-mono);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border-soft);
+      cursor: pointer;
+      transition: background 0.1s ease;
+    }
+
+    tbody tr:hover { background: rgba(244, 168, 197, 0.06); }
+    tbody tr:last-child { border-bottom: none; }
+
+    tbody td {
+      padding: 7px 7px;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    .agent-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .agent-name {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .agent-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .arch-badge {
+      display: inline-flex;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .arch-spender { color: var(--mint); background: var(--mint-soft); border-color: rgba(137, 227, 196, 0.25); }
+    .arch-merchant { color: var(--slate-blue); background: var(--slate-blue-soft); border-color: rgba(140, 183, 220, 0.28); }
+    .arch-trader { color: var(--pink); background: var(--pink-soft); border-color: rgba(244, 168, 197, 0.28); }
+    .arch-corporate { color: var(--lavender); background: var(--lavender-soft); border-color: rgba(183, 181, 240, 0.28); }
+    .arch-whale { color: var(--rose); background: var(--rose-soft); border-color: rgba(238, 125, 156, 0.32); }
+
+    .shield-cell {
+      min-width: 94px;
+    }
+    .shield-text {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      margin-bottom: 3px;
+    }
+    .mini-bar {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-soft);
+      overflow: hidden;
+    }
+    .mini-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--pink), var(--lavender));
+      border-radius: 999px;
+      transition: width 0.15s ease;
+    }
+
+    .debt-tag {
+      display: block;
+      font-size: 10px;
+      color: var(--rose);
+    }
+    .grace-tag {
+      display: block;
+      font-size: 10px;
+      color: var(--peach);
+    }
+
+    /* Event & Exploit Log */
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .filter-btn {
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-canvas);
+      color: var(--text-muted);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn:hover { color: var(--text-primary); }
+    .filter-btn.active {
+      background: var(--pink-soft);
+      border-color: rgba(244, 168, 197, 0.42);
+      color: var(--pink);
+    }
+
+    .event-feed {
+      max-height: 540px;
+      min-height: 360px;
+      overflow-y: auto;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11.5px;
+    }
+
+    .event-item {
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-soft);
+      border-left: 3px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .event-item.cat-exploit { border-left-color: var(--pink); }
+    .event-item.cat-recall { border-left-color: var(--rose); }
+    .event-item.cat-warning { border-left-color: var(--peach); }
+    .event-item.cat-fx { border-left-color: var(--slate-blue); }
+    .event-item.cat-rebate { border-left-color: var(--mint); }
+    .event-item.cat-shock { border-left-color: var(--rose-strong); background: rgba(238, 125, 156, 0.08); }
+    .event-item.cat-shield { border-left-color: var(--lavender); }
+
+    .event-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+    }
+    .event-tag {
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .event-day { color: var(--text-muted); }
+    .event-msg { color: var(--text-secondary); line-height: 1.38; word-break: break-word; }
+    .event-msg code {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      background: rgba(255, 255, 255, 0.045);
+      padding: 0 4px;
+      border-radius: 4px;
+      color: var(--text-primary);
+    }
+
+    /* Collapsible Rules Card */
+    details.rules-drawer {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 16px;
+    }
+    details.rules-drawer summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.rules-drawer summary::-webkit-details-marker { display: none; }
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .rules-grid h4 {
+      margin: 0 0 4px;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--pink);
+    }
+    .rules-grid p { margin: 0; line-height: 1.48; }
+    .rules-grid code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--mint);
+      background: var(--bg-canvas);
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    /* Agent Inspector Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 16, 23, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+      backdrop-filter: blur(3px);
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: min(760px, 100%);
+      max-height: 85vh;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(6, 9, 15, 0.65);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-surface-2);
+    }
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .serial-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 6px;
+    }
+    .serial-chip {
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-soft);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .serial-chip.status-insured { border-color: rgba(183, 181, 240, 0.45); }
+    .serial-chip.status-recalled { border-color: rgba(238, 125, 156, 0.45); opacity: 0.8; }
+    .serial-chip.status-destroyed { border-color: rgba(117, 131, 154, 0.45); opacity: 0.72; }
+    .serial-chip.in-grace { border-color: rgba(242, 196, 153, 0.55); }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-canvas); }
+    ::-webkit-scrollbar-thumb { background: #344056; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #47556f; }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1280px) {
+      .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .scorecard { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .workspace-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 960px) {
+      .charts-grid { grid-template-columns: 1fr; }
+      .ticker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rules-grid { grid-template-columns: 1fr; }
+      .modal-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .app-shell { padding: 12px 12px 28px; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .scorecard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ticker-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HEADER & CONTROLS -->
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="brand-mark">ZR</div>
+        <div>
+          <div class="brand-title-row">
+            <h1>ZURUS</h1>
+            <span class="pill pink">1 ZR = $20 ($10 Active / $10 Plan)</span>
+            <span class="pill mint" id="statusPill"><span class="pill-dot"></span>Ready</span>
+            <span class="pill mint" id="ledgerPill" title="Verifies exact serialized Zurus supply conservation">Ledger OK</span>
+          </div>
+          <p class="brand-sub">Ruthless 12-Agent &times; 12-Month Demurrage Currency, Anti-Hoarding &amp; Exploit Stress-Test</p>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <button class="btn btn-mint" id="btnStartPause">Start</button>
+        <button class="btn" id="btnReset">Reset</button>
+
+        <div class="segmented" aria-label="Simulation speed">
+          <button type="button" data-speed="1" class="active">1&times;</button>
+          <button type="button" data-speed="5">5&times;</button>
+          <button type="button" id="btnInstant">Finish 12 Mo</button>
+        </div>
+
+        <button class="btn btn-shock" id="btnShock" title="Crashes stocks, freezes FX inflows, triggers margin paydowns & panic dollar exits">
+          Trigger Recession Shock
+        </button>
+
+        <span class="divider-v"></span>
+
+        <button class="btn btn-pink" id="btnExportJson">Export JSON</button>
+        <button class="btn" id="btnExportCsv">Export CSV</button>
+      </div>
+    </header>
+
+    <!-- SHOCK BANNER -->
+    <div class="shock-banner" id="shockBanner">
+      <span id="shockBannerText">Recession Shock Active</span>
+      <span class="pill rose" id="shockIntensityPill">Severity 1</span>
+    </div>
+
+    <!-- REAL-TIME DEVICE CLOCK & IRL DURATION BAR -->
+    <section class="irl-clock-bar" aria-label="Real-time device clock settings">
+      <div class="irl-group">
+        <button type="button" class="btn btn-mint" id="btnIrlMode" style="padding:5px 10px;font-size:11.5px;" title="Sync 360 virtual days to real device wall-clock time">
+          IRL Clock: ON
+        </button>
+
+        <span class="irl-label">Run Over</span>
+        <div class="segmented irl-presets" id="irlPresets" aria-label="IRL duration presets">
+          <button type="button" data-irl-days="year" class="active">1 Yr</button>
+          <button type="button" data-irl-days="180">180d</button>
+          <button type="button" data-irl-days="90">90d</button>
+          <button type="button" data-irl-days="30">30d</button>
+          <button type="button" data-irl-days="7">7d</button>
+          <button type="button" data-irl-days="1">1d</button>
+        </div>
+
+        <form class="irl-input-wrap" id="irlDaysForm" title="Custom real-world days for the full 360 virtual-day year (0.01–3650)">
+          <input type="number" id="irlDaysInput" min="0.01" max="3650" step="any" value="365" aria-label="Custom IRL days" />
+          <span>IRL d</span>
+          <button type="submit">Apply</button>
+        </form>
+      </div>
+
+      <div class="irl-readout">
+        <span class="irl-metric accent-mint"><span>1 ZR d =</span><strong id="irlPaceText">24h 20m</strong></span>
+        <span class="irl-sep"></span>
+        <span class="irl-metric accent-pink"><span>30d Cutoff =</span><strong id="irlCutoffText">30.42d</strong></span>
+        <span class="irl-sep"></span>
+        <span class="irl-metric"><span>Grace =</span><strong id="irlGraceText">5.07d</strong></span>
+        <span class="irl-sep"></span>
+        <span class="irl-metric accent-blue"><span>End:</span><strong id="irlEndText">—</strong></span>
+        <span class="irl-sep"></span>
+        <span class="irl-metric" id="irlCountdownWrap"><span>Next Day:</span><strong id="irlCountdownText">—</strong></span>
+      </div>
+    </section>
+
+    <!-- 360-DAY PROGRESS BAR -->
+    <div class="timeline-bar" title="12 Financial Months × 30 Days = 360 Days">
+      <div class="timeline-fill" id="timelineFill"></div>
+    </div>
+
+    <!-- TOP KPI STRIP -->
+    <section class="kpi-grid" aria-label="Key Performance Indicators">
+      <div class="kpi-card" style="--accent: var(--pink);">
+        <div class="kpi-label">Month / Day</div>
+        <div class="kpi-value" id="kpiDay">M01 &middot; D000</div>
+        <div class="kpi-sub" id="kpiDaySub">0 / 360 days &middot; Cutoff D30</div>
+      </div>
+      <div class="kpi-card" style="--accent: var(--mint);">
+        <div class="kpi-label">Total GDP Generated</div>
+        <div class="kpi-value" id="kpiGdp">$0</div>
+        <div class="kpi-sub" id="kpiGdpSub">Month: $0</div>
+      </div>
+      <div class="kpi-card" style="--accent: var(--lavender);">
+        <div class="kpi-label">Money Velocity</div>
+        <div class="kpi-value" id="kpiVelocity">0.00&times;</div>
+        <div class="kpi-sub" id="kpiVelocitySub">Breakeven: 4.81&times;/mo</div>
+      </div>
+      <div class="kpi-card" style="--accent: var(--mint);">
+        <div class="kpi-label">Active Zurus Supply</div>
+        <div class="kpi-value" id="kpiSupply">0 ZR</div>
+        <div class="kpi-sub" id="kpiSupplySub">Insured: 0 &middot; Dest: 0</div>
+      </div>
+      <div class="kpi-card" style="--accent: var(--pink);">
+        <div class="kpi-label">GDP Rebate Pool</div>
+        <div class="kpi-value" id="kpiPool">$0</div>
+        <div class="kpi-sub" id="kpiPoolSub">Paid: $0 &middot; Ration: $0</div>
+      </div>
+      <div class="kpi-card" style="--accent: var(--rose);">
+        <div class="kpi-label">Total Recalled Notes</div>
+        <div class="kpi-value" id="kpiRecalled">0</div>
+        <div class="kpi-sub" id="kpiRecalledSub">In Grace (31&ndash;35d): 0</div>
+      </div>
+      <div class="kpi-card" style="--accent: var(--slate-blue);">
+        <div class="kpi-label">USD Reserves</div>
+        <div class="kpi-value" id="kpiReserves">$0</div>
+        <div class="kpi-sub" id="kpiReservesSub">Backing: 0.0%</div>
+      </div>
+    </section>
+
+    <!-- STOCK TICKER STRIP -->
+    <section class="ticker-grid" id="tickerGrid" aria-label="Live Stock Market"></section>
+
+    <!-- CHARTS ROW -->
+    <section class="charts-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            GDP vs. Pool vs. Reserves
+            <span class="panel-sub" id="lineChartHint">Dual axis &middot; Dashed rose = Shock</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div class="legend-row" style="gap:9px;">
+              <span class="legend-item"><span class="swatch" style="background:var(--pink);"></span><span id="gdpLegendLabel">Mo. GDP</span></span>
+              <span class="legend-item"><span class="swatch" style="background:var(--mint);"></span>Pool</span>
+              <span class="legend-item"><span class="swatch" style="background:var(--slate-blue);"></span>Reserves</span>
+            </div>
+            <div class="segmented">
+              <button type="button" id="btnGdpMonthly" class="active" style="padding:3px 8px;font-size:11px;">Monthly</button>
+              <button type="button" id="btnGdpCum" style="padding:3px 8px;font-size:11px;">Cumul.</button>
+            </div>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="lineChart"></canvas>
+          <div class="chart-tooltip" id="lineTooltip"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">
+              Agent Net Worth Breakdown
+              <span class="panel-sub">Active Zurus vs. Insured Shield vs. USD</span>
+            </div>
+          </div>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch" style="background:var(--mint);"></span>Active ZR ($)</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--pink);"></span>Insured ($)</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--slate-blue);"></span>USD ($)</span>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="barChart"></canvas>
+          <div class="chart-tooltip" id="barTooltip"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RUTHLESS EXPLOIT & STRESS SCORECARD -->
+    <section class="scorecard" aria-label="Stress-Test Telemetry">
+      <div class="score-item">
+        <span class="s-lbl">Wash-Trades Blocked</span>
+        <span class="s-val" id="scWash" style="color:var(--pink);">0 (0 ZR)</span>
+      </div>
+      <div class="score-item">
+        <span class="s-lbl">Dup. Rebates Blocked</span>
+        <span class="s-val" id="scDup" style="color:var(--pink);">0 ($0)</span>
+      </div>
+      <div class="score-item">
+        <span class="s-lbl">Rebates Rationed</span>
+        <span class="s-val" id="scRation" style="color:var(--rose);">$0</span>
+      </div>
+      <div class="score-item">
+        <span class="s-lbl">Day-28&ndash;30 Dump Vol</span>
+        <span class="s-val" id="scHotPotato" style="color:var(--peach);">$0</span>
+      </div>
+      <div class="score-item">
+        <span class="s-lbl">Plan Half Penalties</span>
+        <span class="s-val" id="scPenalties" style="color:var(--rose);">$0</span>
+      </div>
+      <div class="score-item">
+        <span class="s-lbl">Shield Overflows</span>
+        <span class="s-val" id="scShieldBlock" style="color:var(--lavender);">0</span>
+      </div>
+      <div class="score-item">
+        <span class="s-lbl">FX Valve Throttles</span>
+        <span class="s-val" id="scFxThrottle" style="color:var(--slate-blue);">0</span>
+      </div>
+      <div class="score-item">
+        <span class="s-lbl">Destroyed Notes</span>
+        <span class="s-val" id="scDestroyed" style="color:var(--text-secondary);">0 ZR</span>
+      </div>
+    </section>
+
+    <!-- AGENT TABLE + EVENT LOG -->
+    <section class="workspace-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">
+              Live Agents (12 Profiles)
+              <span class="panel-sub">Click any row to inspect live serialized ZR notes &amp; audit trail</span>
+            </div>
+          </div>
+          <span class="pill" id="giniPill">Whale Share: 0.0%</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Agent</th>
+                <th>Type</th>
+                <th class="num">Active ZR</th>
+                <th>Shield (5.8%)</th>
+                <th class="num">Loans</th>
+                <th class="num">USD</th>
+                <th class="num">Stocks</th>
+                <th class="num">Warn</th>
+                <th class="num">Recalls</th>
+              </tr>
+            </thead>
+            <tbody id="agentTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Event &amp; Exploit Log</div>
+          <div class="filter-pills" id="logFilters">
+            <button type="button" class="filter-btn active" data-filter="all">All</button>
+            <button type="button" class="filter-btn" data-filter="exploit">Exploits</button>
+            <button type="button" class="filter-btn" data-filter="recall">Recalls</button>
+            <button type="button" class="filter-btn" data-filter="fx">FX Valve</button>
+            <button type="button" class="filter-btn" data-filter="shock">Shocks</button>
+            <button type="button" class="filter-btn" data-filter="rebate">Rebates</button>
+          </div>
+        </div>
+        <div class="event-feed" id="eventFeed"></div>
+      </div>
+    </section>
+
+    <!-- COLLAPSIBLE RULES & ACCOUNTING SPEC -->
+    <details class="rules-drawer">
+      <summary>
+        <span>Zurus Currency Rules, Stress Mechanics &amp; Accounting Invariants</span>
+        <span class="pill">Click to expand</span>
+      </summary>
+      <div class="rules-grid">
+        <div>
+          <h4>Peg, Split &amp; Serialized Notes</h4>
+          <p>
+            Every note is <code>1 ZR = $20</code> split into a <code>$10 Active Half</code> (freely spendable) and a
+            <code>$10 Plan Half</code> (domestic obligation settled in Zurus). Each unit carries a unique
+            <code>ZR-XXXX-XXXX</code> serial, owner ID, status (<code>active</code>, <code>insured</code>,
+            <code>recalled</code>, <code>destroyed</code>), <code>daysIdle</code>, and 4-hop transfer trace.
+            In <code>IRL Clock</code> mode, <code>360</code> virtual days map directly to your chosen real-world days
+            (defaulting to the current device calendar year, <code>365</code> or <code>366</code> days) and persist
+            deterministically across reloads via <code>localStorage</code>.
+          </p>
+        </div>
+        <div>
+          <h4>Cutoffs, Rebates &amp; Pool Breakeven</h4>
+          <p id="rulesRebateText">
+            Domestic spending before the 30-day cutoff earns a <code>1.5%</code> buyer discount (<code>$0.30/ZR</code>)
+            and a <code>25%</code> Plan Half rebate (<code>$2.50/ZR</code>, once per note per month) funded strictly by
+            the GDP Rebate Pool (<code>2.2%</code> activity tax capture + <code>2.0%</code> FX exit spread + <code>100%</code>
+            of expired <code>$2.50</code> penalties). Pool self-funds only above <code>~5.68&times;/mo</code> velocity.
+          </p>
+        </div>
+        <div>
+          <h4>Recall, 5.8% Shield &amp; Dollar Valve</h4>
+          <p>
+            Idle notes past Day 30 trigger a warning &amp; 5-day grace period; on Day 6 (<code>daysIdle &ge; 36</code>),
+            serials are invalidated (<code>recalled</code>), <code>$2.50/ZR</code> penalties are debited/garnished, and
+            fresh serials are re-issued to lower-balance active agents. Serious active loans shield up to
+            <code>5.8% &times; activeLoans</code> (shrinking automatically on paydown). FX Valve exits forfeit the 1.5%
+            discount, pay 2% spread, retire notes as <code>destroyed</code>, and charge <code>$2.50</code> on expired notes.
+          </p>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <!-- AGENT INSPECTOR MODAL -->
+  <div class="modal-backdrop" id="agentModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <strong id="modalTitle" style="font-size:15px;">Agent</strong>
+            <span id="modalArchBadge" class="arch-badge"></span>
+          </div>
+          <div id="modalSubtitle" style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;"></div>
+        </div>
+        <button class="btn" id="btnCloseModal">Close</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ================================================================
+       * CONSTANTS & CONFIGURATION
+       * ================================================================ */
+      const NOTE_FACE_USD = 20;
+      const ACTIVE_HALF_USD = 10;
+      const PLAN_HALF_USD = 10;
+      const DOMESTIC_DISCOUNT_RATE = 0.015;      // 1.5% domestic discount ($0.30/ZR)
+      const PLAN_REBATE_RATE = 0.25;             // 25% of $10 Plan Half = $2.50/ZR
+      const PLAN_REBATE_USD = PLAN_HALF_USD * PLAN_REBATE_RATE;
+      const PLAN_PENALTY_USD = PLAN_HALF_USD * 0.25; // $2.50/ZR on expired/recalled/destroyed
+      const GDP_TAX_CAPTURE_RATE = 0.022;        // 2.2% turnover tax -> 5.68x/mo velocity breakeven!
+      const FX_EXIT_SPREAD_RATE = 0.02;          // 2.0% FX valve exit spread -> GDP Rebate Pool
+      const FX_DAILY_RESERVE_CAP = 0.032;        // Max 3.2% of remaining USD reserves per agent/day
+      const INSURANCE_LOAN_CAP = 0.058;          // 5.8% serious active loan shield
+      const MONTH_DAYS = 30;
+      const TOTAL_MONTHS = 12;
+      const TOTAL_DAYS = MONTH_DAYS * TOTAL_MONTHS; // 360 virtual days
+      const REAL_DAY_MS = 86_400_000;
+      const CLOCK_STORAGE_KEY = "zurus_sim_clock_v1";
+      const MIN_IRL_DAYS = 0.01;                 // 14.4 min full year (2.4s / ZR day)
+      const MAX_IRL_DAYS = 3650;                 // up to 10 real years
+      const GRACE_PERIOD_DAYS = 5;               // Days 31..35 = grace; Day 36 (Day 6) = recall
+      const RECALL_DAY_THRESHOLD = MONTH_DAYS + GRACE_PERIOD_DAYS + 1; // 36
+      const WASH_PINGPONG_DAYS = 6;              // Blocks A->B->A & circular rings within 6 days
+      const INITIAL_USD_RESERVES = 1_050_000;    // ~45.6% backing of $2.30M initial Zurus supply
+      const INITIAL_REBATE_POOL = 12_000;        // Thin clearing carryover — tests pool rationing hard!
+
+      const HEX = Array.from({ length: 256 }, (_, i) => i.toString(16).toUpperCase().padStart(2, "0"));
+      const BREAKEVEN_VELOCITY = (PLAN_REBATE_USD / NOTE_FACE_USD) / GDP_TAX_CAPTURE_RATE;
+      const STOCK_DEFS = [
+        { symbol: "ACME", name: "Acme Industrial Staples", price: 48.0, vol: 0.017, beta: 0.85, divRate: 0.0032 },
+        { symbol: "VORTEX", name: "Vortex Compute Systems", price: 125.0, vol: 0.036, beta: 1.45, divRate: 0.0005 },
+        { symbol: "GRID", name: "Metro Grid Utilities", price: 72.0, vol: 0.014, beta: 0.72, divRate: 0.0038 },
+        { symbol: "NOVA", name: "Nova BioEnergy Corp", price: 94.0, vol: 0.032, beta: 1.38, divRate: 0.0010 }
+      ];
+
+      const AGENT_DEFS = [
+        // 3 Everyday Spenders
+        { id: "sp1", name: "Maya Lin", archetype: "spender", label: "Everyday Spender", zr: 120, usd: 900, loans: 0, shares: { ACME: 6, VORTEX: 1, GRID: 4, NOVA: 2 } },
+        { id: "sp2", name: "Devon Brooks", archetype: "spender", label: "Everyday Spender", zr: 95, usd: 650, loans: 4_000, shares: { ACME: 4, VORTEX: 0, GRID: 3, NOVA: 1 } },
+        { id: "sp3", name: "Priya Nair", archetype: "spender", label: "Everyday Spender", zr: 140, usd: 1_100, loans: 0, shares: { ACME: 5, VORTEX: 2, GRID: 4, NOVA: 2 } },
+
+        // 2 Local Merchants
+        { id: "m1", name: "Solace Groceries", archetype: "merchant", label: "Local Merchant", zr: 1_200, usd: 18_000, loans: 60_000, shares: { ACME: 90, VORTEX: 15, GRID: 70, NOVA: 25 } },
+        { id: "m2", name: "Harbor Hardware", archetype: "merchant", label: "Local Merchant", zr: 1_450, usd: 22_000, loans: 85_000, shares: { ACME: 110, VORTEX: 20, GRID: 85, NOVA: 30 } },
+
+        // 3 Day Traders / Arbitrageurs
+        { id: "tr1", name: "Kael Arbitrage", archetype: "trader", label: "Day Trader / Arb", zr: 3_500, usd: 35_000, loans: 0, shares: { ACME: 260, VORTEX: 360, GRID: 190, NOVA: 340 } },
+        { id: "tr2", name: "Vesper Quant", archetype: "trader", label: "Day Trader / Arb", zr: 4_200, usd: 42_000, loans: 0, shares: { ACME: 310, VORTEX: 410, GRID: 220, NOVA: 390 } },
+        { id: "tr3", name: "Riven Scalper", archetype: "trader", label: "Day Trader / Arb", zr: 2_800, usd: 28_000, loans: 0, shares: { ACME: 220, VORTEX: 310, GRID: 160, NOVA: 290 } },
+
+        // 2 Corporate Borrowers
+        { id: "c1", name: "Atlas Logistics", archetype: "corporate", label: "Corporate Borrower", zr: 4_500, usd: 80_000, loans: 1_200_000, shares: { ACME: 620, VORTEX: 140, GRID: 560, NOVA: 180 } },
+        { id: "c2", name: "Meridian Mfg.", archetype: "corporate", label: "Corporate Borrower", zr: 5_200, usd: 95_000, loans: 1_500_000, shares: { ACME: 740, VORTEX: 180, GRID: 640, NOVA: 220 } },
+
+        // 2 Wealthy Hoarders / Whale Accounts (up to 50,000 Zurus)
+        { id: "w1", name: "Obsidian Trust", archetype: "whale", label: "Wealthy Hoarder", zr: 50_000, usd: 45_000, loans: 0, shares: { ACME: 1_200, VORTEX: 720, GRID: 980, NOVA: 780 } },
+        { id: "w2", name: "Sterling Vault", archetype: "whale", label: "Wealthy Hoarder", zr: 42_000, usd: 60_000, loans: 120_000, shares: { ACME: 1_050, VORTEX: 640, GRID: 860, NOVA: 680 } }
+      ];
+
+      /* ================================================================
+       * SIMULATION STATE & REAL-TIME DEVICE CLOCK
+       * ================================================================ */
+      function getDeviceYearDays(date = new Date()) {
+        const y = date.getFullYear();
+        return ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) ? 366 : 365;
+      }
+
+      let state = null;
+      let rngSeed = 0x5f3759df;
+      let rngState = 0x5f3759df;
+      let timerId = null;
+      let irlTimerId = null;
+      let running = false;
+      let speed = 1; // 1 or 5 days/step (sandbox mode)
+      let clockMode = "irl"; // "irl" | "sandbox"
+      let irlDurationDays = getDeviceYearDays(); // defaults to real calendar year days (365/366)
+      let irlStartTimeMs = Date.now();
+      let shockDays = []; // virtual day numbers of triggered recession shocks for deterministic replay
+      let gdpChartMode = "monthly"; // "monthly" | "cumulative"
+      let logFilter = "all";
+      let lastLineHover = null;
+      let lastBarHover = null;
+      let selectedAgentId = null;
+      let serialSet = new Set();
+
+      function makeFreshSeed() {
+        if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+          const buf = new Uint32Array(1);
+          crypto.getRandomValues(buf);
+          return (buf[0] >>> 0) || 0x9e3779b9;
+        }
+        return ((Date.now() ^ 0x5f3759df) >>> 0) || 1;
+      }
+
+      function seedRng(seed) {
+        rngSeed = (seed >>> 0) || 0x5f3759df;
+        rngState = rngSeed;
+      }
+
+      /* Deterministic Mulberry32 PRNG — guarantees exact reload replay in IRL clock mode */
+      function nextRandU32() {
+        rngState = (rngState + 0x6d2b79f5) >>> 0;
+        let t = rngState;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return (t ^ (t >>> 14)) >>> 0;
+      }
+
+      function randFloat() {
+        return nextRandU32() / 4294967296;
+      }
+
+      function randInt(min, max) {
+        return min + Math.floor(randFloat() * (max - min + 1));
+      }
+
+      function msPerVirtualDay() {
+        return (irlDurationDays * REAL_DAY_MS) / TOTAL_DAYS;
+      }
+
+      function virtualDayToDate(vDay) {
+        return new Date(irlStartTimeMs + (vDay / TOTAL_DAYS) * irlDurationDays * REAL_DAY_MS);
+      }
+
+      function clampIrlDays(v) {
+        const num = Number(v);
+        if (!Number.isFinite(num) || num <= 0) return null;
+        return Math.max(MIN_IRL_DAYS, Math.min(MAX_IRL_DAYS, num));
+      }
+
+      function formatShortDate(d) {
+        return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      }
+
+      function formatDurationCompact(ms) {
+        if (ms >= REAL_DAY_MS) {
+          const days = ms / REAL_DAY_MS;
+          return `${days.toFixed(days >= 10 ? 1 : 2)}d`;
+        }
+        if (ms >= 3_600_000) {
+          const hrs = ms / 3_600_000;
+          return `${hrs.toFixed(hrs >= 10 ? 1 : 2)}h`;
+        }
+        if (ms >= 60_000) {
+          const mins = ms / 60_000;
+          return `${mins.toFixed(mins >= 10 ? 1 : 1)}m`;
+        }
+        return `${(ms / 1000).toFixed(1)}s`;
+      }
+
+      function formatClockSpan(ms) {
+        const clamped = Math.max(0, Math.floor(ms / 1000));
+        const d = Math.floor(clamped / 86400);
+        const h = Math.floor((clamped % 86400) / 3600);
+        const m = Math.floor((clamped % 3600) / 60);
+        const s = clamped % 60;
+        const pad = (n) => String(n).padStart(2, "0");
+        if (d > 0) return `${d}d ${pad(h)}h ${pad(m)}m`;
+        if (h > 0) return `${h}h ${pad(m)}m ${pad(s)}s`;
+        if (m > 0) return `${m}m ${pad(s)}s`;
+        return `${s}s`;
+      }
+
+      function saveClockState() {
+        try {
+          if (typeof localStorage === "undefined") return;
+          const payload = {
+            version: 1,
+            clockMode,
+            irlDurationDays,
+            irlStartTimeMs,
+            rngSeed,
+            shockDays,
+            savedDay: state ? state.day : 0,
+            savedAtMs: Date.now()
+          };
+          localStorage.setItem(CLOCK_STORAGE_KEY, JSON.stringify(payload));
+        } catch {
+          // Ignore storage quota or strict privacy mode blocks
+        }
+      }
+
+      function loadClockState() {
+        try {
+          if (typeof localStorage === "undefined") return null;
+          const raw = localStorage.getItem(CLOCK_STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || parsed.version !== 1) return null;
+          const days = clampIrlDays(parsed.irlDurationDays);
+          if (!days || !Number.isFinite(parsed.irlStartTimeMs)) return null;
+          return {
+            clockMode: parsed.clockMode === "sandbox" ? "sandbox" : "irl",
+            irlDurationDays: days,
+            irlStartTimeMs: parsed.irlStartTimeMs,
+            rngSeed: (parsed.rngSeed >>> 0) || makeFreshSeed(),
+            shockDays: Array.isArray(parsed.shockDays) ? parsed.shockDays.filter((d) => Number.isInteger(d) && d >= 0 && d <= TOTAL_DAYS) : [],
+            savedDay: Number.isInteger(parsed.savedDay) ? Math.max(0, Math.min(TOTAL_DAYS, parsed.savedDay)) : 0
+          };
+        } catch {
+          return null;
+        }
+      }
+
+      /* ================================================================
+       * CORE REQUIRED FUNCTION 1: generateSerial()
+       * Generates unique randomized Zurus serial codes (e.g., ZR-8F4A-92C1)
+       * ================================================================ */
+      function generateSerial() {
+        let serial;
+        do {
+          const n = nextRandU32();
+          serial = `ZR-${HEX[n >>> 24]}${HEX[(n >>> 16) & 0xff]}-${HEX[(n >>> 8) & 0xff]}${HEX[n & 0xff]}`;
+        } while (serialSet.has(serial));
+        serialSet.add(serial);
+        return serial;
+      }
+
+      /* ================================================================
+       * INITIALIZATION & RESET
+       * ================================================================ */
+      function createInitialState() {
+        serialSet = new Set();
+        const notes = [];
+        const agents = AGENT_DEFS.map((d) => ({
+          id: d.id,
+          name: d.name,
+          archetype: d.archetype,
+          label: d.label,
+          activeNoteIds: [],
+          insuredNoteIds: [],
+          recalledSample: [],
+          destroyedSample: [],
+          usd: d.usd,
+          initialLoans: d.loans,
+          activeLoans: d.loans,
+          shares: { ...d.shares },
+          warnings: 0,
+          graceNotesNow: 0,
+          recalls: 0,
+          destroyed: 0,
+          rebatesEarnedUsd: 0,
+          discountsSavedUsd: 0,
+          penaltiesPaidUsd: 0,
+          penaltyDebtUsd: 0,
+          fxExitedZr: 0,
+          fxExitedUsd: 0,
+          txVolumeUsd: 0,
+          washAttempts: 0,
+          dupAttempts: 0,
+          shieldBlocked: 0,
+          lastTxDay: 0,
+          fxCooldownUntil: 0,
+          logCooldown: {}
+        }));
+
+        const agentMap = Object.create(null);
+        for (const a of agents) agentMap[a.id] = a;
+
+        // Mint serialized notes for every agent
+        let initialSupply = 0;
+        for (const def of AGENT_DEFS) {
+          const agent = agentMap[def.id];
+          for (let i = 0; i < def.zr; i++) {
+            const id = notes.length;
+            notes.push({
+              id,
+              serial: generateSerial(),
+              ownerId: def.id,
+              status: "active", // active | insured | recalled | destroyed
+              daysIdle: 0,
+              warningActive: false,
+              lastRebateMonth: 0,
+              recentOwners: [], // compact [{ id, day }] max length 4
+              reissuedFrom: null,
+              createdDay: 0
+            });
+            agent.activeNoteIds.push(id);
+            initialSupply++;
+          }
+        }
+
+        const stocks = STOCK_DEFS.map((s) => ({
+          ...s,
+          basePrice: s.price,
+          prevPrice: s.price,
+          dayVolumeZr: 0,
+          dayNetBuyUsd: 0,
+          history: [s.price]
+        }));
+        const stockMap = Object.create(null);
+        for (const s of stocks) stockMap[s.symbol] = s;
+
+        return {
+          day: 0,
+          month: 1,
+          dayOfMonth: 0,
+          initialSupply,
+          notes,
+          agents,
+          agentMap,
+          stocks,
+          stockMap,
+          usdReserves: INITIAL_USD_RESERVES,
+          gdpRebatePool: INITIAL_REBATE_POOL,
+          totalGdpUsd: 0,
+          monthlyGdpUsd: 0,
+          monthlyVelocityVolumeUsd: 0,
+          lastVelocity: 0,
+          totalReissued: 0,
+          totalRecalled: 0,
+          totalDestroyed: 0,
+          recessionActive: false,
+          recessionSeverity: 0,
+          recessionDaysLeft: 0,
+          shockMarkers: [], // [{ day, month, severity }]
+          monthlyHistory: [
+            {
+              month: 0,
+              day: 0,
+              monthlyGdp: 0,
+              cumGdp: 0,
+              rebatePool: INITIAL_REBATE_POOL,
+              usdReserves: INITIAL_USD_RESERVES,
+              velocity: 0,
+              activeSupply: initialSupply,
+              recalledTotal: 0,
+              destroyedTotal: 0
+            }
+          ],
+          dailyHistory: [
+            {
+              day: 0,
+              month: 1,
+              monthlyGdp: 0,
+              cumGdp: 0,
+              rebatePool: INITIAL_REBATE_POOL,
+              usdReserves: INITIAL_USD_RESERVES,
+              velocity: 0,
+              activeSupply: initialSupply,
+              recalledTotal: 0,
+              destroyedTotal: 0
+            }
+          ],
+          stats: {
+            rebatesPaidUsd: 0,
+            rebatesDeniedByPoolUsd: 0,
+            discountsSavedUsd: 0,
+            taxCapturedUsd: 0,
+            taxDeferredUsd: 0,
+            fxSpreadCapturedUsd: 0,
+            exportInflowsUsd: 0,
+            dividendsPaidUsd: 0,
+            penaltiesAssessedUsd: 0,
+            penaltiesCollectedUsd: 0,
+            washTradesBlocked: 0,
+            washNotesBlocked: 0,
+            duplicateRebatesBlocked: 0,
+            duplicateRebateUsdBlocked: 0,
+            hotPotatoEvents: 0,
+            hotPotatoVolUsd: 0,
+            shieldOverflowsBlocked: 0,
+            expiredShieldBlocked: 0,
+            fxValveExits: 0,
+            fxValveNotes: 0,
+            fxValveThrottles: 0,
+            fxExpiredPenaltiesUsd: 0,
+            recallBatches: 0,
+            defaultDestroyedNotes: 0,
+            txCount: 0,
+            goodsCount: 0
+          },
+          logs: [],
+          logSeq: 0,
+          dailyFxUsed: Object.create(null)
+        };
+      }
+
+      /* ================================================================
+       * LOGGING & FORMATTING HELPERS
+       * ================================================================ */
+      function addLog(category, tag, message) {
+        state.logSeq++;
+        state.logs.unshift({
+          seq: state.logSeq,
+          day: state.day,
+          month: state.month,
+          dayOfMonth: state.dayOfMonth || 1,
+          category, // exploit | recall | warning | fx | shock | rebate | shield | market
+          tag,
+          message
+        });
+        if (state.logs.length > 600) state.logs.pop();
+      }
+
+      function canLogThrottled(agent, key, cooldownDays) {
+        const last = agent.logCooldown[key] || -999;
+        if (state.day - last >= cooldownDays) {
+          agent.logCooldown[key] = state.day;
+          return true;
+        }
+        return false;
+      }
+
+      function fmtUsd(v, decimals = 0) {
+        const abs = Math.abs(v);
+        const sign = v < 0 ? "-" : "";
+        if (abs >= 1_000_000) return `${sign}$${(abs / 1_000_000).toFixed(2)}M`;
+        if (decimals === 0 && abs >= 100_000) return `${sign}$${Math.round(abs).toLocaleString("en-US")}`;
+        return `${sign}$${abs.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+      }
+
+      function fmtInt(v) {
+        return Math.round(v).toLocaleString("en-US");
+      }
+
+      function fmtCompact(v) {
+        const abs = Math.abs(v);
+        const sign = v < 0 ? "-" : "";
+        if (abs >= 1_000_000) return `${sign}${(abs / 1_000_000).toFixed(2)}M`;
+        if (abs >= 1_000) return `${sign}${(abs / 1_000).toFixed(1)}k`;
+        return `${sign}${Math.round(abs)}`;
+      }
+
+      function stockValueOf(agent) {
+        let sum = 0;
+        for (const s of state.stocks) {
+          sum += (agent.shares[s.symbol] || 0) * s.price;
+        }
+        return sum;
+      }
+
+      function activeCirculatingCount() {
+        let active = 0;
+        let insured = 0;
+        let inGrace = 0;
+        for (const a of state.agents) {
+          active += a.activeNoteIds.length;
+          insured += a.insuredNoteIds.length;
+          inGrace += a.graceNotesNow;
+        }
+        return { active, insured, inGrace, total: active + insured };
+      }
+
+      function maxShieldNotes(agent) {
+        if (agent.activeLoans <= 0) return 0;
+        return Math.floor((agent.activeLoans * INSURANCE_LOAN_CAP) / NOTE_FACE_USD);
+      }
+
+      function garnishPenalty(agent, cashAmount) {
+        if (agent.penaltyDebtUsd <= 0 || cashAmount <= 0) return cashAmount;
+        const seized = Math.min(agent.penaltyDebtUsd, cashAmount);
+        agent.penaltyDebtUsd -= seized;
+        agent.penaltiesPaidUsd += seized;
+        state.gdpRebatePool += seized;
+        state.stats.penaltiesCollectedUsd += seized;
+        return cashAmount - seized;
+      }
+
+      function assessPenalty(agent, amountUsd) {
+        if (amountUsd <= 0) return 0;
+        state.stats.penaltiesAssessedUsd += amountUsd;
+        const paidNow = Math.min(agent.usd, amountUsd);
+        agent.usd -= paidNow;
+        agent.penaltiesPaidUsd += paidNow;
+        state.gdpRebatePool += paidNow;
+        state.stats.penaltiesCollectedUsd += paidNow;
+        const remaining = amountUsd - paidNow;
+        if (remaining > 0) {
+          agent.penaltyDebtUsd += remaining;
+        }
+        return paidNow;
+      }
+
+      /* Fast O(n) note selector (reusable counting-buckets by daysIdle) — avoids sorting 50k notes! */
+      const MAX_IDLE_BUCKET = 38;
+      const _buckets = Array.from({ length: MAX_IDLE_BUCKET + 1 }, () => []);
+      function extractNotes(agent, count, preferOldest = true, maxIdleAllowed = Infinity) {
+        const list = agent.activeNoteIds;
+        const n = list.length;
+        if (n === 0 || count <= 0) return [];
+        const notes = state.notes;
+
+        if (n <= count && maxIdleAllowed === Infinity) {
+          const out = list.slice();
+          list.length = 0;
+          return out;
+        }
+
+        for (let b = 0; b <= MAX_IDLE_BUCKET; b++) _buckets[b].length = 0;
+        let eligibleCount = 0;
+
+        for (let i = 0; i < n; i++) {
+          const id = list[i];
+          const idle = notes[id].daysIdle;
+          if (idle <= maxIdleAllowed) {
+            const b = idle > MAX_IDLE_BUCKET ? MAX_IDLE_BUCKET : idle;
+            _buckets[b].push(id);
+            eligibleCount++;
+          }
+        }
+
+        const target = Math.min(count, eligibleCount);
+        if (target <= 0) return [];
+
+        const picked = [];
+        const pickedMark = new Set();
+
+        if (preferOldest) {
+          for (let b = MAX_IDLE_BUCKET; b >= 0 && picked.length < target; b--) {
+            const arr = _buckets[b];
+            for (let j = 0; j < arr.length && picked.length < target; j++) {
+              picked.push(arr[j]);
+              pickedMark.add(arr[j]);
+            }
+          }
+        } else {
+          for (let b = 0; b <= MAX_IDLE_BUCKET && picked.length < target; b++) {
+            const arr = _buckets[b];
+            for (let j = 0; j < arr.length && picked.length < target; j++) {
+              picked.push(arr[j]);
+              pickedMark.add(arr[j]);
+            }
+          }
+        }
+
+        let write = 0;
+        for (let i = 0; i < n; i++) {
+          const id = list[i];
+          if (!pickedMark.has(id)) list[write++] = id;
+        }
+        list.length = write;
+        return picked;
+      }
+
+      function hasWashHistory(note, buyerId, day) {
+        const hist = note.recentOwners;
+        for (let i = 0; i < hist.length; i++) {
+          if (hist[i].id === buyerId && day - hist[i].day <= WASH_PINGPONG_DAYS) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function pushOwnerTrace(note, ownerId, day) {
+        note.recentOwners.push({ id: ownerId, day });
+        if (note.recentOwners.length > 4) note.recentOwners.shift();
+      }
+
+      /* Shared strict settlement kernel used by executeTrade() and basic goods sales */
+      function settleZurusTransfer(buyer, seller, noteIds, opts) {
+        const { isGoods = false, stock = null, label = "Transfer", forcePreferDesc = "" } = opts;
+        if (noteIds.length === 0) return { moved: 0, cleanCount: 0, washCount: 0, grossUsd: 0, discountUsd: 0, rebatePaid: 0 };
+
+        const notes = state.notes;
+        let cleanCount = 0;
+        let washCount = 0;
+        let dupCount = 0;
+        let eligibleRebateCount = 0;
+        let onTimeDiscountCount = 0;
+        let totalIdleMoved = 0;
+        const sampleWash = [];
+
+        for (let i = 0; i < noteIds.length; i++) {
+          const note = notes[noteIds[i]];
+          totalIdleMoved += note.daysIdle;
+          const isWash = hasWashHistory(note, seller.id, state.day) || (note.ownerId === seller.id);
+
+          note.ownerId = seller.id;
+          seller.activeNoteIds.push(note.id);
+
+          if (isWash) {
+            // Ruthless anti-wash defense: daysIdle does NOT reset, no discount, no rebate!
+            washCount++;
+            if (sampleWash.length < 2) sampleWash.push(note.serial);
+            pushOwnerTrace(note, seller.id, state.day);
+            continue;
+          }
+
+          cleanCount++;
+          pushOwnerTrace(note, seller.id, state.day);
+
+          // Spent before cutoff (daysIdle <= 30) qualifies for 1.5% discount & $2.50 rebate (once per month)
+          if (note.daysIdle <= MONTH_DAYS) {
+            onTimeDiscountCount++;
+            if (note.lastRebateMonth === state.month) {
+              dupCount++;
+            } else {
+              note.lastRebateMonth = state.month;
+              eligibleRebateCount++;
+            }
+          }
+
+          // Legitimate non-wash circulation resets idle timer & clears grace warning
+          note.daysIdle = 0;
+          note.warningActive = false;
+        }
+
+        const grossUsd = cleanCount * NOTE_FACE_USD;
+        const discountUsd = onTimeDiscountCount * NOTE_FACE_USD * DOMESTIC_DISCOUNT_RATE;
+
+        if (cleanCount > 0) {
+          state.totalGdpUsd += grossUsd;
+          state.monthlyGdpUsd += grossUsd;
+          state.monthlyVelocityVolumeUsd += grossUsd;
+          buyer.txVolumeUsd += grossUsd;
+          seller.txVolumeUsd += grossUsd;
+          buyer.discountsSavedUsd += discountUsd;
+          state.stats.discountsSavedUsd += discountUsd;
+          buyer.lastTxDay = state.day;
+          seller.lastTxDay = state.day;
+          if (isGoods) state.stats.goodsCount++;
+          else state.stats.txCount++;
+
+          // Dynamic GDP Rebate Pool funding: strictly 4.5% turnover tax captured from real USD cash
+          const taxDue = grossUsd * GDP_TAX_CAPTURE_RATE;
+          let taxCollected = Math.min(seller.usd, taxDue);
+          seller.usd -= taxCollected;
+          if (taxCollected < taxDue) {
+            const fromBuyer = Math.min(buyer.usd, taxDue - taxCollected);
+            buyer.usd -= fromBuyer;
+            taxCollected += fromBuyer;
+          }
+          state.gdpRebatePool += taxCollected;
+          state.stats.taxCapturedUsd += taxCollected;
+          if (taxDue - taxCollected > 0.01) {
+            state.stats.taxDeferredUsd += (taxDue - taxCollected);
+          }
+        }
+
+        // Wash-trade logging
+        if (washCount > 0) {
+          state.stats.washTradesBlocked++;
+          state.stats.washNotesBlocked += washCount;
+          buyer.washAttempts++;
+          if (canLogThrottled(buyer, `wash_${seller.id}`, 4)) {
+            addLog(
+              "exploit",
+              "WASH-TRADE BLOCKED",
+              `${buyer.name} &rarr; ${seller.name}: <code>${fmtInt(washCount)} ZR</code> flagged as ping-pong/ring transfer (${sampleWash.map((s) => `<code>${s}</code>`).join(", ")}). Rebate denied &amp; <code>daysIdle</code> NOT reset.`
+            );
+          }
+        }
+
+        // Duplicate same-note rebate farming logging
+        if (dupCount > 0) {
+          const deniedDupUsd = dupCount * PLAN_REBATE_USD;
+          state.stats.duplicateRebatesBlocked++;
+          state.stats.duplicateRebateUsdBlocked += deniedDupUsd;
+          buyer.dupAttempts++;
+          if (canLogThrottled(buyer, "dup", 6)) {
+            addLog(
+              "exploit",
+              "DUPLICATE REBATE BLOCKED",
+              `${buyer.name} attempted to farm a second Month-${state.month} rebate on <code>${fmtInt(dupCount)} ZR</code> already rebated (<code>${fmtUsd(deniedDupUsd)}</code> denied).`
+            );
+          }
+        }
+
+        // Pay 25% Plan Half rebate ($2.50/ZR) strictly from dynamic GDP Rebate Pool
+        let rebatePaid = 0;
+        if (eligibleRebateCount > 0) {
+          const rebateRequested = eligibleRebateCount * PLAN_REBATE_USD;
+          rebatePaid = Math.min(rebateRequested, state.gdpRebatePool);
+          const shortfall = rebateRequested - rebatePaid;
+          state.gdpRebatePool -= rebatePaid;
+          state.stats.rebatesPaidUsd += rebatePaid;
+          buyer.rebatesEarnedUsd += rebatePaid;
+
+          const netToBuyer = garnishPenalty(buyer, rebatePaid);
+          buyer.usd += netToBuyer;
+
+          if (shortfall > 0.5) {
+            state.stats.rebatesDeniedByPoolUsd += shortfall;
+            if (canLogThrottled(buyer, "pool_dry", 5)) {
+              addLog(
+                "rebate",
+                "REBATE POOL RATIONED",
+                `${buyer.name} requested <code>${fmtUsd(rebateRequested)}</code> in Plan Half rebates on ${label}, pool paid <code>${fmtUsd(rebatePaid)}</code> (<code>${fmtUsd(shortfall)}</code> unfunded).`
+              );
+            }
+          } else if (rebatePaid >= 600 && canLogThrottled(buyer, "rebate_big", 14)) {
+            addLog(
+              "rebate",
+              "PLAN HALF REBATE PAID",
+              `${buyer.name} earned <code>${fmtUsd(rebatePaid)}</code> (<code>${fmtInt(eligibleRebateCount)} ZR</code> &times; $2.50) from GDP Rebate Pool${discountUsd > 0 ? ` + <code>${fmtUsd(discountUsd)}</code> 1.5% discount` : ""}.`
+            );
+          }
+        }
+
+        // Detect Day-28..30 Hot Potato aging dumps
+        const avgIdle = totalIdleMoved / noteIds.length;
+        if (state.dayOfMonth >= 28 && avgIdle >= 10 && noteIds.length >= 50) {
+          const dumpUsd = noteIds.length * NOTE_FACE_USD;
+          state.stats.hotPotatoEvents++;
+          state.stats.hotPotatoVolUsd += dumpUsd;
+          if (stock) {
+            // Dumping pressure knocks the stock price down ruthlessly
+            const slip = Math.min(0.065, 0.004 + noteIds.length / 40_000);
+            stock.price = Math.max(4, stock.price * (1 - slip));
+          }
+          if (canLogThrottled(buyer, "hot_potato", 2)) {
+            addLog(
+              "exploit",
+              "DAY-29 HOT POTATO DUMP",
+              `${buyer.name} dumped <code>${fmtInt(noteIds.length)} ZR</code> (avg idle <code>${avgIdle.toFixed(1)}d</code>, <code>${fmtUsd(dumpUsd)}</code>) onto ${seller.name}${forcePreferDesc ? ` ${forcePreferDesc}` : ""}${stock ? ` in <code>${stock.symbol}</code>` : ""} ahead of cutoff.`
+            );
+          }
+        }
+
+        return { moved: noteIds.length, cleanCount, washCount, grossUsd, discountUsd, rebatePaid, avgIdle };
+      }
+
+      /* ================================================================
+       * CORE REQUIRED FUNCTION 2: executeTrade(agent, stock, amount)
+       * Peer-to-peer stock purchase using Zurus; applies 1.5% discount,
+       * logs GDP activity, pays 25% rebate if eligible, blocks wash/dup farming.
+       * ================================================================ */
+      function executeTrade(agent, stock, amount, explicitSeller = null) {
+        const requestedZr = Math.floor(amount);
+        if (!stock || requestedZr <= 0 || agent.activeNoteIds.length === 0) return 0;
+
+        // Pick peer seller with available inventory
+        let seller = explicitSeller;
+        if (!seller) {
+          let bestShares = 0;
+          for (const candidate of state.agents) {
+            if (candidate.id === agent.id) continue;
+            const sh = candidate.shares[stock.symbol] || 0;
+            if (sh > bestShares) {
+              bestShares = sh;
+              seller = candidate;
+            }
+          }
+        }
+        if (!seller) return 0;
+        if (seller.id === agent.id) {
+          // Self-trade wash attempt blocked outright!
+          state.stats.washTradesBlocked++;
+          agent.washAttempts++;
+          if (canLogThrottled(agent, "self_trade", 8)) {
+            addLog("exploit", "SELF-TRADE BLOCKED", `${agent.name} tried to self-trade <code>${fmtInt(requestedZr)} ZR</code> of <code>${stock.symbol}</code> to reset note timers.`);
+          }
+          return 0;
+        }
+
+        const sellerShares = seller.shares[stock.symbol] || 0;
+        if (sellerShares <= 0.001) return 0;
+
+        // Effective execution price reflects buyer's 1.5% domestic Zurus circulation discount
+        const effectivePrice = Math.max(2, stock.price * (1 - DOMESTIC_DISCOUNT_RATE));
+        const maxAffordableByShares = Math.floor((sellerShares * effectivePrice) / NOTE_FACE_USD);
+        const actualZr = Math.min(requestedZr, agent.activeNoteIds.length, maxAffordableByShares);
+        if (actualZr <= 0) return 0;
+
+        // Agents ruthlessly spend their oldest idle notes first to evade the 30-day cutoff
+        const noteIds = extractNotes(agent, actualZr, true);
+        if (noteIds.length === 0) return 0;
+
+        const isHotDump = state.dayOfMonth >= 28 && agent.archetype === "trader";
+        const res = settleZurusTransfer(agent, seller, noteIds, {
+          isGoods: false,
+          stock,
+          label: `${stock.symbol} trade`,
+          forcePreferDesc: isHotDump ? "(fire-sale exit)" : ""
+        });
+
+        // Transfer exact shares (apply actual discount only to clean on-time notes)
+        const nominalUsd = noteIds.length * NOTE_FACE_USD;
+        const unitPricePaid = res.washCount > 0 ? stock.price : effectivePrice;
+        const sharesTransferred = Math.min(sellerShares, nominalUsd / unitPricePaid);
+        seller.shares[stock.symbol] = Math.max(0, sellerShares - sharesTransferred);
+        agent.shares[stock.symbol] = (agent.shares[stock.symbol] || 0) + sharesTransferred;
+
+        // Market order-flow pressure
+        stock.dayVolumeZr += noteIds.length;
+        stock.dayNetBuyUsd += res.cleanCount * NOTE_FACE_USD * (isHotDump ? -0.8 : 0.45);
+        return noteIds.length;
+      }
+
+      /* Goods & Services loop (uses exact same settlement rules) */
+      function executeGoodsSale(buyer, seller, zrAmount, label = "goods") {
+        if (!buyer || !seller || buyer.id === seller.id) return 0;
+        const count = Math.min(Math.floor(zrAmount), buyer.activeNoteIds.length);
+        if (count <= 0) return 0;
+        const noteIds = extractNotes(buyer, count, true);
+        if (noteIds.length === 0) return 0;
+        settleZurusTransfer(buyer, seller, noteIds, { isGoods: true, stock: null, label });
+        return noteIds.length;
+      }
+
+      /* ================================================================
+       * CORE REQUIRED FUNCTION 3: routeToInsurance(agent, amount)
+       * Checks 5.8% * agent.activeLoans cap & blocks expired/unbacked notes.
+       * ================================================================ */
+      function routeToInsurance(agent, amount, preferExpiredTest = false) {
+        const req = Math.floor(amount);
+        if (req <= 0) return 0;
+
+        if (agent.activeLoans <= 0) {
+          state.stats.shieldOverflowsBlocked++;
+          agent.shieldBlocked++;
+          if (canLogThrottled(agent, "no_loan_shield", 18)) {
+            addLog(
+              "shield",
+              "SHIELD DENIED (NO LOAN)",
+              `${agent.name} tried to shield <code>${fmtInt(req)} ZR</code> with <code>$0</code> serious active loans. Blocked by 5.8% loan rule.`
+            );
+          }
+          return 0;
+        }
+
+        // Ruthless anti-gaming: explicitly block trying to hide already-expired/warned notes (daysIdle > 30)
+        if (preferExpiredTest && agent.graceNotesNow > 0) {
+          state.stats.expiredShieldBlocked++;
+          agent.shieldBlocked++;
+          if (canLogThrottled(agent, "expired_shield", 8)) {
+            addLog(
+              "exploit",
+              "EXPIRED NOTE SHIELD BLOCKED",
+              `${agent.name} attempted to park warned notes (<code>daysIdle &gt; 30</code>) into its 5.8% loan shield to dodge Day-6 recall.`
+            );
+          }
+          return 0;
+        }
+
+        const capNotes = maxShieldNotes(agent);
+        const room = Math.max(0, capNotes - agent.insuredNoteIds.length);
+        if (room <= 0) {
+          state.stats.shieldOverflowsBlocked++;
+          agent.shieldBlocked++;
+          if (canLogThrottled(agent, "shield_cap", 16)) {
+            addLog(
+              "shield",
+              "5.8% SHIELD CAP HIT",
+              `${agent.name} tried to park <code>${fmtInt(req)} ZR</code> beyond its <code>${fmtInt(capNotes)} ZR</code> (5.8% of ${fmtUsd(agent.activeLoans)}) shield cap.`
+            );
+          }
+          return 0;
+        }
+
+        // Only non-expired notes (daysIdle <= 30) may enter the insurance shield
+        const target = Math.min(req, room);
+        const picked = extractNotes(agent, target, true, MONTH_DAYS);
+        if (picked.length === 0) {
+          state.stats.expiredShieldBlocked++;
+          agent.shieldBlocked++;
+          if (canLogThrottled(agent, "expired_shield", 10)) {
+            addLog(
+              "exploit",
+              "EXPIRED NOTE SHIELD BLOCKED",
+              `${agent.name} attempted to hide already-warned notes (<code>daysIdle &gt; 30</code>) inside its 5.8% loan shield to dodge recall.`
+            );
+          }
+          return 0;
+        }
+
+        for (let i = 0; i < picked.length; i++) {
+          const note = state.notes[picked[i]];
+          note.status = "insured";
+          note.warningActive = false;
+          agent.insuredNoteIds.push(note.id);
+        }
+
+        if (req > picked.length) {
+          state.stats.shieldOverflowsBlocked++;
+          agent.shieldBlocked++;
+        }
+
+        if (picked.length >= 100 && canLogThrottled(agent, "shield_ok", 20)) {
+          addLog(
+            "shield",
+            "LOAN SHIELD ALLOCATED",
+            `${agent.name} insulated <code>${fmtInt(picked.length)} ZR</code> (shield now <code>${fmtInt(agent.insuredNoteIds.length)} / ${fmtInt(capNotes)} ZR</code> against ${fmtUsd(agent.activeLoans)} loan).`
+          );
+        }
+        return picked.length;
+      }
+
+      /* Enforce shield reduction whenever activeLoans pay down or write down */
+      function enforceShieldCap(agent, reason) {
+        const cap = maxShieldNotes(agent);
+        if (agent.insuredNoteIds.length <= cap) return 0;
+        const overflow = agent.insuredNoteIds.length - cap;
+        for (let i = 0; i < overflow; i++) {
+          const id = agent.insuredNoteIds.pop();
+          const note = state.notes[id];
+          note.status = "active";
+          agent.activeNoteIds.push(id);
+        }
+        if (overflow > 0) {
+          addLog(
+            "shield",
+            "SHIELD CAP SHRUNK",
+            `${agent.name}: ${reason} lowered 5.8% cap to <code>${fmtInt(cap)} ZR</code> &mdash; ejected <code>${fmtInt(overflow)} ZR</code> back into active clock.`
+          );
+        }
+        return overflow;
+      }
+
+      /* ================================================================
+       * CORE REQUIRED FUNCTION 4: exchangeToDollars(agent, amount)
+       * Handles USD Trade Valve, forfeits 1.5% discount, charges 2% spread
+       * (+ $2.50 penalty on expired notes), tracks central bank USD reserves.
+       * ================================================================ */
+      function exchangeToDollars(agent, amount) {
+        const reqZr = Math.floor(amount);
+        if (reqZr <= 0 || agent.activeNoteIds.length === 0) return 0;
+
+        // Reserve protection: daily per-agent exit cap (% of remaining USD reserves)
+        const dailyCapUsd = Math.max(0, state.usdReserves * FX_DAILY_RESERVE_CAP);
+        const alreadyToday = state.dailyFxUsed[agent.id] || 0;
+        const agentRoomUsd = Math.max(0, dailyCapUsd - alreadyToday);
+        const maxReservesUsd = Math.min(state.usdReserves, agentRoomUsd);
+
+        if (maxReservesUsd < NOTE_FACE_USD) {
+          state.stats.fxValveThrottles++;
+          if (canLogThrottled(agent, "fx_throttle", 6)) {
+            addLog(
+              "fx",
+              "FX VALVE THROTTLED",
+              `${agent.name} tried to exit <code>${fmtInt(reqZr)} ZR</code> to USD, blocked by reserve drain limit (Reserves: <code>${fmtUsd(state.usdReserves)}</code>).`
+            );
+          }
+          return 0;
+        }
+
+        const maxZrByReserves = Math.floor(maxReservesUsd / (NOTE_FACE_USD * (1 - FX_EXIT_SPREAD_RATE)));
+        const actualZr = Math.min(reqZr, agent.activeNoteIds.length, maxZrByReserves);
+        if (actualZr <= 0) return 0;
+
+        if (actualZr < reqZr) state.stats.fxValveThrottles++;
+
+        // Exit oldest idle notes first (even warned ones — paying expired penalty!)
+        const noteIds = extractNotes(agent, actualZr, true);
+        if (noteIds.length === 0) return 0;
+
+        let expiredCount = 0;
+        const sample = [];
+        for (let i = 0; i < noteIds.length; i++) {
+          const note = state.notes[noteIds[i]];
+          if (note.daysIdle > MONTH_DAYS) expiredCount++;
+          note.status = "destroyed"; // permanently retired from domestic Zurus supply
+          note.warningActive = false;
+          state.totalDestroyed++;
+          agent.destroyed++;
+          if (sample.length < 2) sample.push(note.serial);
+          if (agent.destroyedSample.length < 20) agent.destroyedSample.push(note.serial);
+        }
+
+        const grossUsd = noteIds.length * NOTE_FACE_USD;
+        // Forfeits 1.5% domestic discount + pays 2.0% FX spread into GDP Rebate Pool
+        const spreadUsd = grossUsd * FX_EXIT_SPREAD_RATE;
+        // Expired notes surrendered past cutoff ALSO lose 25% Plan Half penalty ($2.50/ZR)
+        const expiredPenaltyUsd = expiredCount * PLAN_PENALTY_USD;
+        const poolTake = Math.min(grossUsd, spreadUsd + expiredPenaltyUsd);
+        const payoutUsd = Math.max(0, grossUsd - poolTake);
+
+        state.usdReserves = Math.max(0, state.usdReserves - grossUsd);
+        state.dailyFxUsed[agent.id] = alreadyToday + grossUsd;
+        state.gdpRebatePool += poolTake;
+        state.stats.fxSpreadCapturedUsd += spreadUsd;
+        state.stats.fxExpiredPenaltiesUsd += expiredPenaltyUsd;
+        state.stats.penaltiesAssessedUsd += expiredPenaltyUsd;
+        state.stats.penaltiesCollectedUsd += Math.min(grossUsd - spreadUsd, expiredPenaltyUsd);
+        state.stats.fxValveExits++;
+        state.stats.fxValveNotes += noteIds.length;
+
+        const netAfterGarnish = garnishPenalty(agent, payoutUsd);
+        agent.usd += netAfterGarnish;
+        agent.fxExitedZr += noteIds.length;
+        agent.fxExitedUsd += payoutUsd;
+        agent.lastTxDay = state.day;
+
+        if (noteIds.length >= 25 || expiredCount > 0 || canLogThrottled(agent, "fx_exit", 10)) {
+          addLog(
+            "fx",
+            "DOLLAR VALVE EXIT",
+            `${agent.name} converted <code>${fmtInt(noteIds.length)} ZR</code> (${sample.map((s) => `<code>${s}</code>`).join(", ")}) &rarr; <code>${fmtUsd(payoutUsd)}</code> USD (forfeited 1.5% discount, <code>${fmtUsd(spreadUsd)}</code> spread${expiredCount > 0 ? `, <code>${fmtUsd(expiredPenaltyUsd)}</code> expired penalty on ${fmtInt(expiredCount)} ZR` : ""}).`
+          );
+        }
+        return noteIds.length;
+      }
+
+      /* Re-issue recalled serials back to active, lower-balance participants (never whales!) */
+      function reissueRecalledNotes(count, sourceAgent, recalledSamples) {
+        const recipients = state.agents.filter((a) => a.id !== sourceAgent.id && a.archetype !== "whale");
+        if (recipients.length === 0 || count <= 0) return;
+
+        // Weight inversely by current balance & positively by velocity (favors Spenders & Merchants!)
+        const weights = recipients.map((a) => {
+          const bal = a.activeNoteIds.length + 25;
+          const archMult = a.archetype === "spender" ? 3.2 : a.archetype === "merchant" ? 2.5 : a.archetype === "corporate" ? 1.3 : 0.7;
+          const velBoost = 1 + Math.min(2, a.txVolumeUsd / 250_000);
+          return (archMult * velBoost * 1000) / Math.pow(bal, 0.42);
+        });
+        const totalW = weights.reduce((s, w) => s + w, 0);
+
+        const dist = new Array(recipients.length).fill(0);
+        let assigned = 0;
+        for (let i = 0; i < recipients.length; i++) {
+          const share = Math.floor((count * weights[i]) / totalW);
+          dist[i] = share;
+          assigned += share;
+        }
+        let rem = count - assigned;
+        let idx = 0;
+        while (rem > 0) {
+          dist[idx % recipients.length]++;
+          rem--;
+          idx++;
+        }
+
+        const newSamples = [];
+        for (let r = 0; r < recipients.length; r++) {
+          const rec = recipients[r];
+          const qty = dist[r];
+          for (let k = 0; k < qty; k++) {
+            const newId = state.notes.length;
+            const newSerial = generateSerial();
+            state.notes.push({
+              id: newId,
+              serial: newSerial,
+              ownerId: rec.id,
+              status: "active",
+              daysIdle: 0,
+              warningActive: false,
+              lastRebateMonth: 0,
+              recentOwners: [{ id: rec.id, day: state.day }],
+              reissuedFrom: recalledSamples[0] || "BANK-RECALL",
+              createdDay: state.day
+            });
+            rec.activeNoteIds.push(newId);
+            state.totalReissued++;
+            if (newSamples.length < 2) newSamples.push(newSerial);
+          }
+        }
+
+        const summary = recipients
+          .map((a, i) => (dist[i] > 0 ? `${a.name.split(" ")[0]} +${fmtInt(dist[i])}` : null))
+          .filter(Boolean)
+          .slice(0, 5)
+          .join(", ");
+
+        addLog(
+          "recall",
+          "DAY-6 BANK RECALL",
+          `Invalidated <code>${fmtInt(count)} ZR</code> from ${sourceAgent.name} (${recalledSamples.slice(0, 2).map((s) => `<code>${s}</code>`).join(", ")}). Charged <code>${fmtUsd(count * PLAN_PENALTY_USD)}</code> Plan Half penalty. Re-issued fresh serials (${newSamples.map((s) => `<code>${s}</code>`).join(", ")}) &rarr; ${summary}.`
+        );
+      }
+
+      /* ================================================================
+       * CORE REQUIRED FUNCTION 5: tickDay()
+       * Increments idle timers, checks 30-day cutoffs, runs 5-day grace
+       * warnings & Day-6 bank recalls, updates stocks & agent behaviors.
+       * ================================================================ */
+      function tickDay() {
+        if (state.day >= TOTAL_DAYS) return false;
+
+        state.day++;
+        state.month = Math.ceil(state.day / MONTH_DAYS);
+        state.dayOfMonth = ((state.day - 1) % MONTH_DAYS) + 1;
+        state.dailyFxUsed = Object.create(null);
+
+        if (state.dayOfMonth === 1 && state.day > 1) {
+          state.monthlyGdpUsd = 0;
+          state.monthlyVelocityVolumeUsd = 0;
+        }
+
+        // Decay recession countdown gradually (never instantly vanishes)
+        if (state.recessionDaysLeft > 0) {
+          state.recessionDaysLeft--;
+          if (state.recessionDaysLeft === 0) {
+            state.recessionActive = false;
+            addLog("shock", "RECESSION EASING", "Acute shock window subsided; credit spreads and export FX slowly normalizing.");
+          }
+        }
+
+        // 1. Increment daysIdle for active notes; track 30-day warnings & Day-6 recalls
+        const notes = state.notes;
+        for (const agent of state.agents) {
+          const list = agent.activeNoteIds;
+          const keep = [];
+          const recalledIds = [];
+          let newlyWarned = 0;
+          let inGrace = 0;
+          const warnSample = [];
+          const recallSample = [];
+
+          for (let i = 0; i < list.length; i++) {
+            const id = list[i];
+            const note = notes[id];
+            note.daysIdle++;
+
+            if (note.daysIdle === MONTH_DAYS + 1) {
+              // Entered 5-Day Grace Period (Day 1 past 30-day cutoff)
+              note.warningActive = true;
+              newlyWarned++;
+              inGrace++;
+              if (warnSample.length < 2) warnSample.push(note.serial);
+              keep.push(id);
+            } else if (note.daysIdle > MONTH_DAYS && note.daysIdle < RECALL_DAY_THRESHOLD) {
+              note.warningActive = true;
+              inGrace++;
+              keep.push(id);
+            } else if (note.daysIdle >= RECALL_DAY_THRESHOLD) {
+              // Day 6 past cutoff without genuine movement -> BANK RECALL!
+              note.status = "recalled";
+              note.warningActive = false;
+              recalledIds.push(id);
+              state.totalRecalled++;
+              agent.recalls++;
+              if (recallSample.length < 3) recallSample.push(note.serial);
+              if (agent.recalledSample.length < 24) agent.recalledSample.push(note.serial);
+            } else {
+              note.warningActive = false;
+              keep.push(id);
+            }
+          }
+
+          agent.activeNoteIds = keep;
+          agent.graceNotesNow = inGrace;
+
+          if (newlyWarned > 0) {
+            agent.warnings++;
+            addLog(
+              "warning",
+              "HOARDING WARNING (5-DAY GRACE)",
+              `${agent.name}: <code>${fmtInt(newlyWarned)} ZR</code> crossed 30-day cutoff (${warnSample.map((s) => `<code>${s}</code>`).join(", ")}). Day 6 recall in 5 days unless genuinely circulated.`
+            );
+          }
+
+          if (recalledIds.length > 0) {
+            state.stats.recallBatches++;
+            // Charge 25% Plan Half penalty ($2.50/ZR); immediate cash -> GDP Rebate Pool, remainder garnished
+            assessPenalty(agent, recalledIds.length * PLAN_PENALTY_USD);
+            reissueRecalledNotes(recalledIds.length, agent, recallSample);
+          }
+
+          // Acute Recession Shock forced Plan Half default destruction on expired (daysIdle > 30) notes
+          if (state.recessionActive && agent.graceNotesNow > 0 && (agent.archetype === "whale" || agent.archetype === "corporate" || agent.archetype === "trader") && state.dayOfMonth % 6 === 0) {
+            const targetDest = Math.min(agent.graceNotesNow, Math.max(25, Math.floor(agent.graceNotesNow * 0.045)));
+            const keptAfter = [];
+            let destroyedNow = 0;
+            for (let i = 0; i < agent.activeNoteIds.length; i++) {
+              const id = agent.activeNoteIds[i];
+              const n = notes[id];
+              if (destroyedNow < targetDest && n.daysIdle > MONTH_DAYS) {
+                n.status = "destroyed";
+                n.warningActive = false;
+                state.totalDestroyed++;
+                state.stats.defaultDestroyedNotes++;
+                agent.destroyed++;
+                agent.graceNotesNow = Math.max(0, agent.graceNotesNow - 1);
+                if (agent.destroyedSample.length < 20) agent.destroyedSample.push(n.serial);
+                destroyedNow++;
+              } else {
+                keptAfter.push(id);
+              }
+            }
+            agent.activeNoteIds = keptAfter;
+            if (destroyedNow > 0) {
+              assessPenalty(agent, destroyedNow * PLAN_PENALTY_USD);
+              addLog(
+                "shock",
+                "PLAN HALF EXPIRED / DESTROYED",
+                `${agent.name} defaulted on <code>${fmtInt(destroyedNow)} ZR</code> expired Plan Half obligations during recession. Notes permanently destroyed; <code>${fmtUsd(destroyedNow * PLAN_PENALTY_USD)}</code> penalty assessed.`
+              );
+            }
+          }
+        }
+
+        // 2. Real-economy export FX inflow into Central Bank USD reserves
+        const fxBase = state.recessionActive ? 400 : 2_800;
+        const exportInflow = fxBase * (0.75 + randFloat() * 0.5);
+        state.usdReserves += exportInflow;
+        state.stats.exportInflowsUsd += exportInflow;
+
+        // Reset daily stock stats
+        for (const s of state.stocks) {
+          s.prevPrice = s.price;
+          s.dayVolumeZr = 0;
+          s.dayNetBuyUsd = 0;
+        }
+
+        // 3. Run autonomous rule-based behavior for all 12 agents (shuffled order each day!)
+        const order = state.agents.slice();
+        for (let i = order.length - 1; i > 0; i--) {
+          const j = randInt(0, i);
+          const tmp = order[i];
+          order[i] = order[j];
+          order[j] = tmp;
+        }
+        for (const agent of order) {
+          runAgentBehavior(agent, state.day);
+        }
+
+        // 4. Month-end loan servicing, shield cap squeezes, dividends & default destruction check
+        if (state.dayOfMonth === MONTH_DAYS) {
+          runMonthEndSettlement();
+        }
+
+        // 5. Evolve stock prices from order-flow imbalance + stochastic macro drift
+        for (const s of state.stocks) {
+          const drift = state.recessionActive ? -0.006 * s.beta : 0.0009;
+          const noise = (randFloat() - 0.5) * 2 * s.vol * (state.recessionActive ? 1.45 : 1.0);
+          const orderImpact = Math.max(-0.045, Math.min(0.045, s.dayNetBuyUsd / 1_400_000));
+          const revert = ((s.basePrice - s.price) / s.basePrice) * 0.006;
+          s.price = Math.max(4, s.price * (1 + drift + noise + orderImpact + revert));
+          s.history.push(s.price);
+          if (s.history.length > 90) s.history.shift();
+        }
+
+        // 6. Compute instantaneous monthly velocity (supply-normalized)
+        const supplyInfo = activeCirculatingCount();
+        const activeFaceUsd = Math.max(1, supplyInfo.active * NOTE_FACE_USD);
+        const daysElapsedInMonth = state.dayOfMonth;
+        const annualizedMonthlyVol = (state.monthlyVelocityVolumeUsd / daysElapsedInMonth) * MONTH_DAYS;
+        state.lastVelocity = annualizedMonthlyVol / activeFaceUsd;
+
+        const snap = {
+          day: state.day,
+          month: state.month,
+          monthlyGdp: state.monthlyGdpUsd,
+          cumGdp: state.totalGdpUsd,
+          rebatePool: state.gdpRebatePool,
+          usdReserves: state.usdReserves,
+          velocity: state.lastVelocity,
+          activeSupply: supplyInfo.active,
+          recalledTotal: state.totalRecalled,
+          destroyedTotal: state.totalDestroyed
+        };
+        state.dailyHistory.push(snap);
+
+        if (state.dayOfMonth === MONTH_DAYS) {
+          state.monthlyHistory.push({ ...snap, month: state.month });
+        }
+
+        if (state.day === TOTAL_DAYS) {
+          addLog(
+            "market",
+            "SIMULATION COMPLETE",
+            `Finished 12 months (360 days). Total GDP: <code>${fmtUsd(state.totalGdpUsd)}</code> &middot; Recalled: <code>${fmtInt(state.totalRecalled)} ZR</code> &middot; Destroyed: <code>${fmtInt(state.totalDestroyed)} ZR</code> &middot; USD Reserves: <code>${fmtUsd(state.usdReserves)}</code>.`
+          );
+        }
+
+        return true;
+      }
+
+      /* Month-end corporate loan paydowns, insurance cap shrinkage, defaults & modest dividends */
+      function runMonthEndSettlement() {
+        for (const agent of state.agents) {
+          // Serious loans pay down each month (accelerated margin call during Recession Shock!)
+          if (agent.activeLoans > 0) {
+            const payRate = state.recessionActive ? 0.055 + 0.015 * Math.min(3, state.recessionSeverity) : 0.028;
+            const paydown = Math.min(agent.activeLoans, agent.initialLoans * payRate);
+            agent.activeLoans = Math.max(0, Math.round(agent.activeLoans - paydown));
+            enforceShieldCap(agent, state.recessionActive ? "recession margin call" : "monthly loan paydown");
+          }
+
+          // Recession-driven default destruction of expired past-cutoff Plan Half obligations
+          if (state.recessionActive && agent.activeNoteIds.length > 0 && (agent.archetype === "corporate" || agent.archetype === "whale" || agent.archetype === "trader")) {
+            const expired = extractNotes(agent, Math.floor(agent.activeNoteIds.length * 0.015) + 8, true);
+            const reallyExpired = [];
+            for (const id of expired) {
+              if (state.notes[id].daysIdle > MONTH_DAYS) reallyExpired.push(id);
+              else agent.activeNoteIds.push(id); // return non-expired notes untouched
+            }
+            if (reallyExpired.length > 0) {
+              for (const id of reallyExpired) {
+                const note = state.notes[id];
+                note.status = "destroyed";
+                note.warningActive = false;
+                state.totalDestroyed++;
+                state.stats.defaultDestroyedNotes++;
+                agent.destroyed++;
+                if (agent.destroyedSample.length < 20) agent.destroyedSample.push(note.serial);
+              }
+              assessPenalty(agent, reallyExpired.length * PLAN_PENALTY_USD);
+              addLog(
+                "shock",
+                "PLAN HALF EXPIRED / DESTROYED",
+                `${agent.name} defaulted on <code>${fmtInt(reallyExpired.length)} ZR</code> expired Plan Half obligations during recession. Notes permanently destroyed; <code>${fmtUsd(reallyExpired.length * PLAN_PENALTY_USD)}</code> penalty assessed.`
+              );
+            }
+          }
+
+          // Modest dividends from stock holdings (cut during Recession Shock!)
+          if (!state.recessionActive) {
+            let divUsd = 0;
+            for (const s of state.stocks) {
+              divUsd += (agent.shares[s.symbol] || 0) * s.price * s.divRate;
+            }
+            if (divUsd > 0 && state.usdReserves > divUsd + 50_000) {
+              // Funded via corporate real-economy earnings paid out of reserves pool
+              state.usdReserves -= divUsd;
+              state.stats.dividendsPaidUsd += divUsd;
+              agent.usd += garnishPenalty(agent, divUsd);
+            }
+          }
+        }
+
+        const supplyInfo = activeCirculatingCount();
+        addLog(
+          "market",
+          `MONTH ${state.month} CUTOFF`,
+          `Month ${state.month} closed. Monthly GDP: <code>${fmtUsd(state.monthlyGdpUsd)}</code> &middot; Velocity: <code>${state.lastVelocity.toFixed(2)}&times;/mo</code> &middot; Rebate Pool: <code>${fmtUsd(state.gdpRebatePool)}</code> &middot; Active: <code>${fmtInt(supplyInfo.active)} ZR</code>.`
+        );
+      }
+
+      /* ================================================================
+       * CORE REQUIRED FUNCTION 6: runAgentBehavior(agent, day)
+       * Ruthless rule-based strategies for all 5 agent archetypes.
+       * ================================================================ */
+      function runAgentBehavior(agent, day) {
+        const dom = state.dayOfMonth;
+        const spenders = state.agents.filter((a) => a.archetype === "spender");
+        const merchants = state.agents.filter((a) => a.archetype === "merchant");
+        const traders = state.agents.filter((a) => a.archetype === "trader");
+        const corporates = state.agents.filter((a) => a.archetype === "corporate");
+        const whales = state.agents.filter((a) => a.archetype === "whale");
+        const pick = (arr) => arr[randInt(0, arr.length - 1)];
+        const pickStock = () => state.stocks[randInt(0, state.stocks.length - 1)];
+
+        const shockDamp = state.recessionActive ? 0.58 : 1.0;
+
+        /* --- 1. EVERYDAY SPENDERS: high velocity, buy goods & tiny stock nibbles --- */
+        if (agent.archetype === "spender") {
+          if (agent.activeNoteIds.length >= 2) {
+            const merchant = pick(merchants);
+            const spendQty = Math.max(1, Math.round(agent.activeNoteIds.length * (0.14 + randFloat() * 0.14) * shockDamp));
+            executeGoodsSale(agent, merchant, spendQty, "daily essentials");
+          }
+          // Small active stock savings when flush
+          if (!state.recessionActive && agent.activeNoteIds.length > 40 && randFloat() < 0.35) {
+            executeTrade(agent, pickStock(), Math.round(agent.activeNoteIds.length * 0.1));
+          }
+          // Devon tests 5.8% shield on small personal loan
+          if (agent.activeLoans > 0 && agent.insuredNoteIds.length < maxShieldNotes(agent) && agent.activeNoteIds.length > 20) {
+            routeToInsurance(agent, maxShieldNotes(agent) - agent.insuredNoteIds.length);
+          }
+          // Emergency FX dip if nearly zero USD
+          if (agent.usd < 120 && agent.activeNoteIds.length > 25 && randFloat() < 0.25) {
+            exchangeToDollars(agent, Math.min(8, Math.floor(agent.activeNoteIds.length * 0.15)));
+          }
+          return;
+        }
+
+        /* --- 2. LOCAL MERCHANTS: accept Zurus, immediately reinvest, pay wages --- */
+        if (agent.archetype === "merchant") {
+          // Maintain 5.8% business loan shield
+          const shieldRoom = maxShieldNotes(agent) - agent.insuredNoteIds.length;
+          if (shieldRoom > 0 && agent.activeNoteIds.length > 150) {
+            routeToInsurance(agent, Math.min(shieldRoom, Math.floor(agent.activeNoteIds.length * 0.2)));
+          }
+          // Reinvest into Corporate suppliers (Atlas / Meridian) for wholesale inventory
+          if (agent.activeNoteIds.length > 35 && randFloat() < (state.recessionActive ? 0.55 : 0.82)) {
+            const supplier = pick(corporates);
+            const qty = Math.max(5, Math.round(agent.activeNoteIds.length * (0.16 + randFloat() * 0.14) * shockDamp));
+            executeGoodsSale(agent, supplier, qty, "wholesale restock");
+          }
+          // Local wages back to Everyday Spenders
+          if (agent.activeNoteIds.length > 25 && randFloat() < 0.72) {
+            const worker = pick(spenders);
+            const wage = Math.max(3, Math.round(agent.activeNoteIds.length * 0.065));
+            executeGoodsSale(agent, worker, wage, "payroll");
+          }
+          // Reinvest spare earnings into defensive stocks
+          if (agent.activeNoteIds.length > 320 && randFloat() < 0.35) {
+            const defensive = randFloat() < 0.5 ? state.stockMap.ACME : state.stockMap.GRID;
+            executeTrade(agent, defensive, Math.round(agent.activeNoteIds.length * 0.12));
+          }
+          // Modest import replenishment via Dollar Valve only when USD working cash is truly tight
+          if (agent.usd < (state.recessionActive ? 9_000 : 4_200) && agent.activeNoteIds.length > 350 && randFloat() < 0.25) {
+            exchangeToDollars(agent, Math.round(agent.activeNoteIds.length * 0.04));
+          }
+          return;
+        }
+
+        /* --- 3. DAY TRADERS / ARBITRAGEURS: wash rings, dup rebates, Day-29 dumps --- */
+        if (agent.archetype === "trader") {
+          const peerTraders = traders.filter((t) => t.id !== agent.id);
+          const hotStock = randFloat() < 0.55 ? state.stockMap.VORTEX : state.stockMap.NOVA;
+
+          // Ruthless Exploit A: Self-trade wash attempt (every ~12 days)
+          if (day % 12 === (agent.id === "tr1" ? 3 : agent.id === "tr2" ? 7 : 10) && agent.activeNoteIds.length > 100) {
+            executeTrade(agent, hotStock, Math.round(agent.activeNoteIds.length * 0.15), agent);
+          }
+
+          // Ruthless Exploit B: Coordinated ping-pong / triangle wash ring (A->B->C->A)
+          // Failed wash transfers deliberately keep notes aging -> fuel Day-29 Hot Potato dumps!
+          if (dom >= 4 && dom <= 27 && agent.activeNoteIds.length > 120 && randFloat() < 0.62) {
+            const ringTarget = agent.id === "tr1" ? state.agentMap.tr2 : agent.id === "tr2" ? state.agentMap.tr3 : state.agentMap.tr1;
+            const ringAmt = Math.max(60, Math.round(agent.activeNoteIds.length * (0.22 + randFloat() * 0.18)));
+            executeTrade(agent, hotStock, ringAmt, ringTarget);
+          }
+
+          // Ruthless Exploit C: Legitimate stock churn attempting duplicate same-note rebates (lighter mid-month so aged pockets form)
+          if (dom <= 24 && agent.activeNoteIds.length > 80 && randFloat() < 0.42) {
+            const target = randFloat() < 0.42 ? pick(corporates) : randFloat() < 0.68 ? pick(merchants) : pick(peerTraders);
+            executeTrade(agent, pickStock(), Math.round(agent.activeNoteIds.length * 0.13), target);
+          }
+
+          // Ruthless Exploit D: Day 28-30 "Hot Potato" aging dump onto Merchants/Corporates!
+          if (dom >= 28 && agent.activeNoteIds.length > 150) {
+            const bagHolder = randFloat() < 0.55 ? pick(merchants) : pick(corporates);
+            const dumpAmt = Math.round(agent.activeNoteIds.length * (0.48 + randFloat() * 0.28));
+            executeTrade(agent, hotStock, dumpAmt, bagHolder);
+          }
+
+          // Discount arbitrage: probe USD exit valve only when heavy or during recession panic
+          if ((state.recessionActive && randFloat() < 0.28) || (dom >= 26 && agent.activeNoteIds.length > 4_800 && randFloat() < 0.22)) {
+            exchangeToDollars(agent, Math.round(agent.activeNoteIds.length * 0.08));
+          }
+          return;
+        }
+
+        /* --- 4. CORPORATE BORROWERS: max out 5.8% shield, pay supply chain & payroll --- */
+        if (agent.archetype === "corporate") {
+          // Immediately shield up to 5.8% * activeLoans cap
+          const cap = maxShieldNotes(agent);
+          const room = cap - agent.insuredNoteIds.length;
+          if (room > 0 && agent.activeNoteIds.length > 400) {
+            routeToInsurance(agent, Math.min(room, Math.floor(agent.activeNoteIds.length * 0.45)));
+          }
+          // Intentionally probe shield overflow once a month to stress-test cap enforcement
+          if (dom === 15 && agent.activeNoteIds.length > 300) {
+            routeToInsurance(agent, Math.round(agent.activeNoteIds.length * 0.35));
+          }
+
+          // Pay commercial supply chain & merchant vendors
+          if (agent.activeNoteIds.length > 150 && randFloat() < (state.recessionActive ? 0.55 : 0.78)) {
+            const merchant = pick(merchants);
+            executeGoodsSale(agent, merchant, Math.round(agent.activeNoteIds.length * 0.11 * shockDamp), "B2B contract");
+          }
+          // Payroll to Everyday Spenders
+          if (agent.activeNoteIds.length > 120 && randFloat() < 0.7) {
+            executeGoodsSale(agent, pick(spenders), Math.round(agent.activeNoteIds.length * 0.045 * shockDamp), "corporate payroll");
+          }
+          // Active treasury stock rebalancing
+          if (agent.activeNoteIds.length > 450 && randFloat() < 0.42) {
+            const s = randFloat() < 0.5 ? state.stockMap.GRID : state.stockMap.ACME;
+            executeTrade(agent, s, Math.round(agent.activeNoteIds.length * 0.11));
+          }
+          // Stress FX exit only during severe recession panic
+          if (state.recessionActive && agent.activeNoteIds.length > 800 && randFloat() < 0.25) {
+            exchangeToDollars(agent, Math.round(agent.activeNoteIds.length * 0.08));
+          }
+          return;
+        }
+
+        /* --- 5. WEALTHY HOARDERS / WHALES: hoard, fake shield, wash-bypass, USD bank run --- */
+        if (agent.archetype === "whale") {
+          const otherWhale = whales.find((w) => w.id !== agent.id);
+
+          // Probe insurance shield aggressively (Whale #1 has $0 loan; Whale #2 tries to hide expired notes / exceed 5.8%!)
+          if (dom === 2 || dom === 16 || agent.graceNotesNow > 0) {
+            if (agent.activeNoteIds.length > 300) {
+              routeToInsurance(agent, agent.id === "w1" ? 500 : 1_200, agent.graceNotesNow > 0);
+            }
+          }
+
+          // Dollar Trade Valve bank run: whales hoard hard early, panic-exit steadily during grace/recession
+          const panicProb = state.recessionActive ? 0.65 : (agent.graceNotesNow > 0 ? 0.55 : (dom >= 25 ? 0.24 : 0.08));
+          if (agent.activeNoteIds.length > 250 && randFloat() < panicProb) {
+            const exitSize = state.recessionActive
+              ? Math.round(agent.activeNoteIds.length * 0.09)
+              : agent.graceNotesNow > 0
+                ? Math.round(agent.activeNoteIds.length * 0.05)
+                : Math.round(agent.activeNoteIds.length * 0.015);
+            exchangeToDollars(agent, Math.max(80, exitSize));
+          }
+
+          // Ruthless evasion: during Grace Days (31-35), try wash-transferring to the sibling Whale!
+          if (agent.graceNotesNow > 0 && otherWhale && randFloat() < 0.65) {
+            const dodgeQty = Math.min(agent.activeNoteIds.length, Math.max(400, Math.round(agent.graceNotesNow * 0.18)));
+            executeTrade(agent, state.stockMap.ACME, dodgeQty, otherWhale);
+          }
+
+          // Day 29 whale Hot Potato partial dump (leaves massive pile exposed to recall!)
+          if (dom === 29 && agent.activeNoteIds.length > 1_200 && randFloat() < 0.6) {
+            const buyer = randFloat() < 0.5 ? pick(traders) : pick(corporates);
+            executeTrade(agent, state.stockMap.VORTEX, Math.round(agent.activeNoteIds.length * 0.045), buyer);
+          }
+          // Intentionally stay mostly idle the rest of the month to ruthlessly test 30d + 5d recall!
+        }
+      }
+
+      /* ================================================================
+       * RECESSION SHOCK TRIGGER
+       * ================================================================ */
+      function triggerRecessionShock(skipPersist = false) {
+        state.recessionSeverity++;
+        state.recessionActive = true;
+        state.recessionDaysLeft = Math.min(90, state.recessionDaysLeft + 45);
+        state.shockMarkers.push({ day: state.day, month: state.month, severity: state.recessionSeverity });
+        if (!skipPersist) {
+          shockDays.push(state.day);
+          saveClockState();
+        }
+
+        // Reprice stocks sharply downward
+        const cuts = [];
+        for (const s of state.stocks) {
+          const drop = Math.min(0.42, (0.16 + 0.09 * randFloat()) * s.beta);
+          s.price = Math.max(4, s.price * (1 - drop));
+          cuts.push(`${s.symbol} -${(drop * 100).toFixed(0)}%`);
+        }
+
+        // Immediate credit crunch: squeeze corporate/whale loans slightly, shrinking 5.8% shield
+        let ejectedTotal = 0;
+        for (const a of state.agents) {
+          if (a.activeLoans > 0) {
+            const forcePay = Math.round(a.activeLoans * 0.08);
+            a.activeLoans = Math.max(0, a.activeLoans - forcePay);
+            ejectedTotal += enforceShieldCap(a, "recession collateral shock");
+          }
+        }
+
+        // Whale panic exit attempt immediately upon shock
+        for (const a of state.agents) {
+          if (a.archetype === "whale" && a.activeNoteIds.length > 100) {
+            exchangeToDollars(a, Math.round(a.activeNoteIds.length * 0.15));
+          }
+        }
+
+        addLog(
+          "shock",
+          `RECESSION SHOCK #${state.recessionSeverity}`,
+          `Sudden downturn! Stocks repriced (${cuts.join(", ")}), export FX slashed -82%, panic Dollar Valve surge triggered${ejectedTotal > 0 ? `, <code>${fmtInt(ejectedTotal)} ZR</code> ejected from shrunk loan shields` : ""}.`
+        );
+
+        if (!skipPersist) renderAll();
+      }
+
+      /* ================================================================
+       * PLAYBACK & REAL-TIME DEVICE CLOCK CONTROLS
+       * ================================================================ */
+      function stopIrlHeartbeat() {
+        if (irlTimerId !== null) {
+          clearInterval(irlTimerId);
+          irlTimerId = null;
+        }
+      }
+
+      function startIrlHeartbeat() {
+        stopIrlHeartbeat();
+        irlTimerId = setInterval(() => {
+          if (clockMode === "irl" && running) {
+            syncToDeviceClock(true);
+          }
+          updateClockUi();
+        }, 1000);
+      }
+
+      function stopPlayback() {
+        running = false;
+        if (timerId !== null) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+        updateControlsUi();
+      }
+
+      function startPlayback() {
+        if (state.day >= TOTAL_DAYS) return;
+        running = true;
+        if (timerId !== null) clearInterval(timerId);
+        if (clockMode === "irl") {
+          // Re-anchor cleanly from current state.day so Resume continues smoothly on device time
+          irlStartTimeMs = Date.now() - (state.day / TOTAL_DAYS) * irlDurationDays * REAL_DAY_MS;
+          saveClockState();
+          startIrlHeartbeat();
+          syncToDeviceClock(true);
+        } else {
+          const intervalMs = speed === 5 ? 90 : 210;
+          timerId = setInterval(() => {
+            const steps = speed === 5 ? 5 : 1;
+            for (let i = 0; i < steps; i++) {
+              if (!tickDay()) {
+                stopPlayback();
+                break;
+              }
+            }
+            saveClockState();
+            renderAll();
+          }, intervalMs);
+        }
+        updateControlsUi();
+      }
+
+      function finishAllMonths() {
+        clockMode = "sandbox";
+        stopPlayback();
+        if (state.day >= TOTAL_DAYS) return;
+        while (state.day < TOTAL_DAYS) {
+          tickDay();
+        }
+        saveClockState();
+        renderAll();
+      }
+
+      function syncToDeviceClock(shouldRender = true) {
+        if (!state || clockMode !== "irl") return 0;
+        const totalMs = irlDurationDays * REAL_DAY_MS;
+        const elapsedMs = Math.max(0, Date.now() - irlStartTimeMs);
+        const targetDay = Math.min(TOTAL_DAYS, Math.floor((elapsedMs / totalMs) * TOTAL_DAYS));
+        let advanced = 0;
+        while (state.day < targetDay) {
+          if (!tickDay()) break;
+          advanced++;
+        }
+        if (advanced > 0) {
+          saveClockState();
+          if (state.day >= TOTAL_DAYS) {
+            running = false;
+            updateControlsUi();
+          }
+          if (shouldRender) renderAll();
+        }
+        return advanced;
+      }
+
+      function setClockMode(nextMode) {
+        if (nextMode === "irl") {
+          clockMode = "irl";
+          if (timerId !== null) {
+            clearInterval(timerId);
+            timerId = null;
+          }
+          irlStartTimeMs = Date.now() - (state.day / TOTAL_DAYS) * irlDurationDays * REAL_DAY_MS;
+          running = state.day < TOTAL_DAYS;
+          startIrlHeartbeat();
+          saveClockState();
+          addLog(
+            "market",
+            "IRL CLOCK SYNCED",
+            `Synced 360 virtual days to <code>${formatIrlDays(irlDurationDays)}</code> IRL days (<code>1 ZR day = ${formatDurationCompact(msPerVirtualDay())}</code> real time).`
+          );
+          renderAll();
+        } else {
+          clockMode = "sandbox";
+          stopIrlHeartbeat();
+          if (running) {
+            stopPlayback();
+            startPlayback();
+          }
+          saveClockState();
+          updateControlsUi();
+          updateClockUi();
+        }
+      }
+
+      function formatIrlDays(days) {
+        return Number.isInteger(days) ? `${days}` : days.toFixed(days < 1 ? 2 : 1).replace(/\.?0+$/, "");
+      }
+
+      function applyIrlDuration(rawValue, options = {}) {
+        const { silent = false } = options;
+        const parsed = clampIrlDays(rawValue);
+        if (parsed === null) return false;
+
+        const oldDays = irlDurationDays;
+        irlDurationDays = parsed;
+        const now = Date.now();
+        const newTotalMs = irlDurationDays * REAL_DAY_MS;
+
+        if (state && clockMode === "irl") {
+          const targetAtOldAnchor = Math.min(TOTAL_DAYS, Math.floor((Math.max(0, now - irlStartTimeMs) / newTotalMs) * TOTAL_DAYS));
+          if (targetAtOldAnchor < state.day) {
+            // Re-anchor backwards so extending IRL duration never rewinds completed virtual days
+            irlStartTimeMs = now - (state.day / TOTAL_DAYS) * newTotalMs;
+          } else if (running && targetAtOldAnchor > state.day) {
+            syncToDeviceClock(false);
+          }
+        }
+
+        const inputEl = document.getElementById("irlDaysInput");
+        if (inputEl) inputEl.value = formatIrlDays(irlDurationDays);
+
+        saveClockState();
+        if (!silent && state && oldDays !== irlDurationDays) {
+          addLog(
+            "market",
+            "IRL DURATION ADJUSTED",
+            `Full 360-day Zurus year set to <code>${formatIrlDays(irlDurationDays)}</code> IRL days (<code>1 ZR day = ${formatDurationCompact(msPerVirtualDay())}</code>, 30d cutoff = <code>${formatDurationCompact(msPerVirtualDay() * MONTH_DAYS)}</code>).`
+          );
+          renderAll();
+        } else {
+          updateClockUi();
+        }
+        return true;
+      }
+
+      function replayFromSeed(seed, targetDay, replayShockDays) {
+        seedRng(seed);
+        shockDays = replayShockDays.slice();
+        state = createInitialState();
+        addLog("market", "SANDBOX INITIALIZED", `Minted <code>${fmtInt(state.initialSupply)} ZR</code> (<code>${fmtUsd(state.initialSupply * NOTE_FACE_USD)}</code> face value) across 12 agents. 2 whales hold <code>79.9%</code> of supply. USD Reserves: <code>${fmtUsd(state.usdReserves)}</code>. Rebate Pool: <code>${fmtUsd(state.gdpRebatePool)}</code>.`);
+
+        const shockByDay = Object.create(null);
+        for (const sd of shockDays) shockByDay[sd] = (shockByDay[sd] || 0) + 1;
+
+        // Apply any day-0 shocks
+        if (shockByDay[0]) {
+          for (let k = 0; k < shockByDay[0]; k++) triggerRecessionShock(true);
+        }
+        const capped = Math.min(TOTAL_DAYS, Math.max(0, targetDay));
+        for (let d = 1; d <= capped; d++) {
+          tickDay();
+          if (shockByDay[d]) {
+            for (let k = 0; k < shockByDay[d]; k++) triggerRecessionShock(true);
+          }
+        }
+      }
+
+      function resetSimulation() {
+        stopPlayback();
+        seedRng(makeFreshSeed());
+        shockDays = [];
+        irlStartTimeMs = Date.now();
+        state = createInitialState();
+        selectedAgentId = null;
+        closeModal();
+        addLog(
+          "market",
+          "SANDBOX INITIALIZED",
+          `Minted <code>${fmtInt(state.initialSupply)} ZR</code> (<code>${fmtUsd(state.initialSupply * NOTE_FACE_USD)}</code> face value) across 12 agents. 2 whales hold <code>79.9%</code> of supply. Mapped to <code>${formatIrlDays(irlDurationDays)}</code> IRL days (<code>1 ZR day = ${formatDurationCompact(msPerVirtualDay())}</code>).`
+        );
+        if (clockMode === "irl") {
+          running = true;
+          startIrlHeartbeat();
+        }
+        saveClockState();
+        renderAll();
+      }
+
+      function bootstrapSimulation() {
+        const saved = loadClockState();
+        const yearDays = getDeviceYearDays();
+        if (saved) {
+          clockMode = saved.clockMode;
+          irlDurationDays = saved.irlDurationDays;
+          irlStartTimeMs = saved.irlStartTimeMs;
+          const totalMs = irlDurationDays * REAL_DAY_MS;
+          const targetDay = clockMode === "irl"
+            ? Math.min(TOTAL_DAYS, Math.floor((Math.max(0, Date.now() - irlStartTimeMs) / totalMs) * TOTAL_DAYS))
+            : saved.savedDay;
+          replayFromSeed(saved.rngSeed, targetDay, saved.shockDays);
+          if (clockMode === "irl") {
+            running = state.day < TOTAL_DAYS;
+            startIrlHeartbeat();
+            if (targetDay > saved.savedDay) {
+              addLog(
+                "market",
+                "DEVICE CLOCK CATCH-UP",
+                `Synced forward from Day <code>${saved.savedDay}</code> to Day <code>${state.day}</code> using elapsed device time (<code>${formatIrlDays(irlDurationDays)}d</code> IRL year).`
+              );
+            }
+          }
+          saveClockState();
+          renderAll();
+        } else {
+          clockMode = "irl";
+          irlDurationDays = yearDays;
+          resetSimulation();
+        }
+      }
+
+      function updateClockUi() {
+        if (!state) return;
+        const btnIrl = document.getElementById("btnIrlMode");
+        if (btnIrl) {
+          btnIrl.textContent = clockMode === "irl" ? "IRL Clock: ON" : "Sync IRL Clock";
+          btnIrl.className = clockMode === "irl" ? "btn btn-mint" : "btn";
+        }
+
+        const inputEl = document.getElementById("irlDaysInput");
+        if (inputEl && document.activeElement !== inputEl) {
+          inputEl.value = formatIrlDays(irlDurationDays);
+        }
+
+        const yearDays = getDeviceYearDays();
+        document.querySelectorAll("[data-irl-days]").forEach((btn) => {
+          const val = btn.dataset.irlDays === "year" ? yearDays : Number(btn.dataset.irlDays);
+          if (btn.dataset.irlDays === "year") btn.textContent = `1 Yr (${yearDays}d)`;
+          btn.classList.toggle("active", Math.abs(irlDurationDays - val) < 0.001);
+        });
+
+        const dayMs = msPerVirtualDay();
+        const paceEl = document.getElementById("irlPaceText");
+        if (paceEl) paceEl.textContent = formatDurationCompact(dayMs);
+        const cutoffEl = document.getElementById("irlCutoffText");
+        if (cutoffEl) cutoffEl.textContent = formatDurationCompact(dayMs * MONTH_DAYS);
+        const graceEl = document.getElementById("irlGraceText");
+        if (graceEl) graceEl.textContent = formatDurationCompact(dayMs * GRACE_PERIOD_DAYS);
+
+        const endEl = document.getElementById("irlEndText");
+        if (endEl) {
+          const endDate = new Date(irlStartTimeMs + irlDurationDays * REAL_DAY_MS);
+          endEl.textContent = formatShortDate(endDate);
+        }
+
+        const countdownEl = document.getElementById("irlCountdownText");
+        const wrapEl = document.getElementById("irlCountdownWrap");
+        if (countdownEl && wrapEl) {
+          if (state.day >= TOTAL_DAYS) {
+            countdownEl.textContent = "Complete";
+            countdownEl.style.color = "var(--pink)";
+          } else if (clockMode === "irl") {
+            const elapsed = Math.max(0, Date.now() - irlStartTimeMs);
+            const nextBoundaryMs = (state.day + 1) * dayMs;
+            const remMs = Math.max(0, nextBoundaryMs - elapsed);
+            countdownEl.textContent = running ? formatClockSpan(remMs) : "Paused";
+            countdownEl.style.color = running ? "var(--mint)" : "var(--peach)";
+          } else {
+            countdownEl.textContent = "Sandbox";
+            countdownEl.style.color = "var(--text-muted)";
+          }
+        }
+
+        // Smooth sub-day real-time progress bar when IRL clock is running
+        const bar = document.getElementById("timelineFill");
+        if (bar) {
+          if (clockMode === "irl" && state.day < TOTAL_DAYS) {
+            const pct = Math.min(100, Math.max(0, ((Date.now() - irlStartTimeMs) / (irlDurationDays * REAL_DAY_MS)) * 100));
+            bar.style.width = `${pct.toFixed(3)}%`;
+          } else {
+            bar.style.width = `${(state.day / TOTAL_DAYS) * 100}%`;
+          }
+        }
+
+        // Keep Day KPI subtitle updated with live mapped calendar date
+        const kpiDaySub = document.getElementById("kpiDaySub");
+        if (kpiDaySub) {
+          if (clockMode === "irl") {
+            const dStr = virtualDayToDate(state.day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "2-digit" });
+            kpiDaySub.textContent = `${dStr} · ${state.day}/${TOTAL_DAYS}`;
+          } else {
+            kpiDaySub.textContent = `Day ${state.dayOfMonth || 0}/30 · ${state.day}/${TOTAL_DAYS}`;
+          }
+        }
+      }
+
+      function updateControlsUi() {
+        if (!state) return;
+        const btnStart = document.getElementById("btnStartPause");
+        const statusPill = document.getElementById("statusPill");
+        const done = state.day >= TOTAL_DAYS;
+        btnStart.textContent = done ? "Done" : running ? "Pause" : state.day > 0 ? "Resume" : "Start";
+        btnStart.disabled = done;
+        document.getElementById("btnInstant").disabled = done;
+
+        statusPill.className = "pill " + (state.recessionActive ? "rose" : done ? "pink" : running ? "mint" : "");
+        const dotColor = state.recessionActive ? "var(--rose)" : done ? "var(--pink)" : running ? "var(--mint)" : "var(--text-muted)";
+        const modeTag = clockMode === "irl" ? "IRL Sync" : `Sandbox ${speed}×`;
+        const label = state.recessionActive ? `Shock #${state.recessionSeverity}` : done ? "Complete" : running ? modeTag : state.day > 0 ? "Paused" : "Ready";
+        statusPill.innerHTML = `<span class="pill-dot" style="background:${dotColor};"></span>${label}`;
+      }
+
+      /* ================================================================
+       * LEDGER CONSERVATION INVARIANT CHECK
+       * ================================================================ */
+      function verifyLedgerIntegrity() {
+        const info = activeCirculatingCount();
+        const supplyConserved = info.active + info.insured + state.totalDestroyed === state.initialSupply;
+        const mintedConserved = state.notes.length === state.initialSupply + state.totalReissued;
+        const serialAccounting = state.notes.length === info.active + info.insured + state.totalRecalled + state.totalDestroyed;
+        const nonNegReserves = state.usdReserves >= -0.01 && state.gdpRebatePool >= -0.01;
+        return {
+          ok: supplyConserved && mintedConserved && serialAccounting && nonNegReserves,
+          supplyConserved,
+          mintedConserved,
+          serialAccounting,
+          nonNegReserves,
+          active: info.active,
+          insured: info.insured
+        };
+      }
+
+      /* ================================================================
+       * CANVAS CHARTS (VANILLA <canvas>, DPR-AWARE, NO LIBRARIES)
+       * ================================================================ */
+      function prepareCanvas(canvas) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(240, Math.floor(rect.width - 20));
+        const h = Math.max(160, Math.floor(rect.height - 14));
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+          canvas.style.width = `${w}px`;
+          canvas.style.height = `${h}px`;
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      function drawLineChart() {
+        const canvas = document.getElementById("lineChart");
+        const { ctx, w, h } = prepareCanvas(canvas);
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 56, padR = 58, padT = 18, padB = 30;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        if (plotW <= 10 || plotH <= 10) return;
+
+        // Use dailyHistory for smooth live curves across all 360 days
+        const raw = state.dailyHistory;
+        const xMax = TOTAL_DAYS;
+
+        // Left axis: USD Reserves & Rebate Pool
+        let maxLeft = INITIAL_USD_RESERVES * 1.1;
+        let maxRight = 500_000;
+        for (let i = 0; i < raw.length; i++) {
+          const d = raw[i];
+          if (d.usdReserves > maxLeft) maxLeft = d.usdReserves;
+          if (d.rebatePool > maxLeft) maxLeft = d.rebatePool;
+          const gdpVal = gdpChartMode === "cumulative" ? d.cumGdp : d.monthlyGdp;
+          if (gdpVal > maxRight) maxRight = gdpVal;
+        }
+        maxLeft = Math.ceil(maxLeft / 200_000) * 200_000;
+        const rStep = gdpChartMode === "cumulative" ? 2_000_000 : 1_000_000;
+        maxRight = Math.ceil(maxRight / rStep) * rStep;
+        if (maxRight < 1_000_000) maxRight = 1_000_000;
+
+        const xOf = (day) => padL + (day / xMax) * plotW;
+        const yLeft = (v) => padT + plotH - (v / maxLeft) * plotH;
+        const yRight = (v) => padT + plotH - (v / maxRight) * plotH;
+
+        // Horizontal gridlines & dual Y-axis ticks
+        ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.lineWidth = 1;
+        const yTicks = 4;
+        for (let i = 0; i <= yTicks; i++) {
+          const frac = i / yTicks;
+          const y = padT + plotH - frac * plotH;
+          ctx.strokeStyle = "rgba(49, 60, 80, 0.72)";
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+          ctx.stroke();
+
+          ctx.fillStyle = "#8cb7dc";
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillText(`$${fmtCompact(maxLeft * frac)}`, padL - 7, y);
+
+          ctx.fillStyle = "#f4a8c5";
+          ctx.textAlign = "left";
+          ctx.fillText(`$${fmtCompact(maxRight * frac)}`, padL + plotW + 7, y);
+        }
+
+        // X-axis month markers M1..M12
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        for (let m = 0; m <= TOTAL_MONTHS; m++) {
+          const x = xOf(m * MONTH_DAYS);
+          ctx.strokeStyle = "rgba(49, 60, 80, 0.35)";
+          ctx.beginPath();
+          ctx.moveTo(x, padT);
+          ctx.lineTo(x, padT + plotH);
+          ctx.stroke();
+          if (m > 0) {
+            ctx.fillStyle = "#75839a";
+            ctx.fillText(`M${m}`, xOf((m - 0.5) * MONTH_DAYS), padT + plotH + 8);
+          }
+        }
+
+        // Recession shock vertical dashed markers
+        for (const sh of state.shockMarkers) {
+          const sx = xOf(sh.day);
+          ctx.save();
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = "rgba(238, 125, 156, 0.85)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(sx, padT);
+          ctx.lineTo(sx, padT + plotH);
+          ctx.stroke();
+          ctx.fillStyle = "#ee7d9c";
+          ctx.textAlign = sx > padL + plotW - 55 ? "right" : "left";
+          ctx.textBaseline = "top";
+          ctx.fillText(`SHOCK #${sh.severity}`, sx + (sx > padL + plotW - 55 ? -4 : 4), padT + 2);
+          ctx.restore();
+        }
+
+        // Subtle area helper
+        function drawSeries(getter, yFn, color, fillRgba, lineW = 2.1) {
+          if (raw.length < 1) return;
+          ctx.beginPath();
+          for (let i = 0; i < raw.length; i++) {
+            const px = xOf(raw[i].day);
+            const py = yFn(getter(raw[i]));
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = color;
+          ctx.lineWidth = lineW;
+          ctx.lineJoin = "round";
+          ctx.stroke();
+
+          if (fillRgba && raw.length > 1) {
+            ctx.lineTo(xOf(raw[raw.length - 1].day), padT + plotH);
+            ctx.lineTo(xOf(raw[0].day), padT + plotH);
+            ctx.closePath();
+            ctx.fillStyle = fillRgba;
+            ctx.fill();
+          }
+        }
+
+        drawSeries((d) => d.usdReserves, yLeft, "#8cb7dc", "rgba(140, 183, 220, 0.08)", 2.1);
+        drawSeries((d) => d.rebatePool, yLeft, "#89e3c4", "rgba(137, 227, 196, 0.10)", 2.1);
+        drawSeries((d) => (gdpChartMode === "cumulative" ? d.cumGdp : d.monthlyGdp), yRight, "#f4a8c5", "rgba(244, 168, 197, 0.08)", 2.2);
+
+        // Axis titles
+        ctx.font = "600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#8cb7dc";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "bottom";
+        ctx.fillText("RESERVES / POOL ($)", padL, padT - 4);
+        ctx.fillStyle = "#f4a8c5";
+        ctx.textAlign = "right";
+        ctx.fillText(gdpChartMode === "cumulative" ? "CUMULATIVE GDP ($)" : "MONTHLY GDP ($)", padL + plotW, padT - 4);
+
+        // Interactive hover crosshair
+        if (lastLineHover !== null && raw.length > 0) {
+          const dayIdx = Math.max(0, Math.min(raw.length - 1, Math.round(lastLineHover * raw.length)));
+          const pt = raw[dayIdx];
+          const hx = xOf(pt.day);
+          ctx.strokeStyle = "rgba(223, 230, 240, 0.35)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(hx, padT);
+          ctx.lineTo(hx, padT + plotH);
+          ctx.stroke();
+
+          const dots = [
+            { y: yLeft(pt.usdReserves), c: "#8cb7dc" },
+            { y: yLeft(pt.rebatePool), c: "#89e3c4" },
+            { y: yRight(gdpChartMode === "cumulative" ? pt.cumGdp : pt.monthlyGdp), c: "#f4a8c5" }
+          ];
+          for (const dot of dots) {
+            ctx.beginPath();
+            ctx.arc(hx, dot.y, 4, 0, Math.PI * 2);
+            ctx.fillStyle = dot.c;
+            ctx.fill();
+            ctx.strokeStyle = "#161b23";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+
+          const tip = document.getElementById("lineTooltip");
+          tip.innerHTML =
+            `<div style="color:#dfe6f0;font-weight:700;margin-bottom:4px;">Month ${pt.month} &middot; Day ${pt.day}</div>` +
+            `<div style="color:#f4a8c5;">${gdpChartMode === "cumulative" ? "Cum GDP" : "Mo GDP"}: ${fmtUsd(gdpChartMode === "cumulative" ? pt.cumGdp : pt.monthlyGdp)}</div>` +
+            `<div style="color:#89e3c4;">Rebate Pool: ${fmtUsd(pt.rebatePool)}</div>` +
+            `<div style="color:#8cb7dc;">USD Reserves: ${fmtUsd(pt.usdReserves)}</div>` +
+            `<div style="color:#a4b0c4;margin-top:3px;">Velocity: ${pt.velocity.toFixed(2)}&times;/mo</div>`;
+          const clampedX = Math.max(96, Math.min(w - 90, hx));
+          tip.style.left = `${clampedX}px`;
+          tip.style.top = `${Math.max(82, padT + 96)}px`;
+          tip.classList.add("visible");
+        }
+      }
+
+      function drawBarChart() {
+        const canvas = document.getElementById("barChart");
+        const { ctx, w, h } = prepareCanvas(canvas);
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 56, padR = 14, padT = 18, padB = 50;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        if (plotW <= 10 || plotH <= 10) return;
+
+        const agents = state.agents;
+        let maxVal = 100_000;
+        const bars = agents.map((a) => {
+          const activeUsd = a.activeNoteIds.length * NOTE_FACE_USD;
+          const insuredUsd = a.insuredNoteIds.length * NOTE_FACE_USD;
+          const usd = a.usd;
+          const total = activeUsd + insuredUsd + usd;
+          if (total > maxVal) maxVal = total;
+          return { agent: a, activeUsd, insuredUsd, usd, total };
+        });
+        maxVal = Math.ceil(maxVal / 200_000) * 200_000;
+
+        const yOf = (v) => padT + plotH - (v / maxVal) * plotH;
+
+        ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        for (let i = 0; i <= 4; i++) {
+          const frac = i / 4;
+          const y = padT + plotH - frac * plotH;
+          ctx.strokeStyle = "rgba(49, 60, 80, 0.7)";
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+          ctx.stroke();
+
+          ctx.fillStyle = "#75839a";
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillText(`$${fmtCompact(maxVal * frac)}`, padL - 7, y);
+        }
+
+        const step = plotW / bars.length;
+        const barW = Math.max(10, Math.min(34, step * 0.64));
+
+        bars.forEach((b, idx) => {
+          const cx = padL + step * (idx + 0.5);
+          const x = cx - barW / 2;
+
+          // Subtle hover highlight
+          if (lastBarHover === idx) {
+            ctx.fillStyle = "rgba(244, 168, 197, 0.08)";
+            ctx.fillRect(cx - step / 2, padT, step, plotH);
+          }
+
+          let curY = padT + plotH;
+
+          const drawSeg = (val, color) => {
+            if (val <= 0) return;
+            const segH = (val / maxVal) * plotH;
+            ctx.fillStyle = color;
+            ctx.fillRect(x, curY - segH, barW, segH);
+            curY -= segH;
+          };
+
+          drawSeg(b.activeUsd, "#89e3c4");
+          drawSeg(b.insuredUsd, "#f4a8c5");
+          drawSeg(b.usd, "#8cb7dc");
+
+          // Subtle top hairline
+          if (b.total > 0) {
+            ctx.fillStyle = "rgba(223, 230, 240, 0.25)";
+            ctx.fillRect(x, curY, barW, 1);
+          }
+
+          // Angled compact short label
+          const shortName = b.agent.name.split(" ")[0];
+          ctx.save();
+          ctx.translate(cx, padT + plotH + 7);
+          ctx.rotate(-0.48);
+          ctx.fillStyle = lastBarHover === idx ? "#f4a8c5" : "#9aa6b8";
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.font = "10px system-ui, -apple-system, sans-serif";
+          ctx.fillText(shortName, 0, 0);
+          ctx.restore();
+        });
+
+        ctx.font = "600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#75839a";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "bottom";
+        ctx.fillText("VALUE ($ USD EQUIV, EX-STOCKS)", padL, padT - 4);
+
+        if (lastBarHover !== null && bars[lastBarHover]) {
+          const b = bars[lastBarHover];
+          const stocks = stockValueOf(b.agent);
+          const tip = document.getElementById("barTooltip");
+          tip.innerHTML =
+            `<div style="color:#dfe6f0;font-weight:700;margin-bottom:4px;">${b.agent.name}</div>` +
+            `<div style="color:#89e3c4;">Active ZR: ${fmtUsd(b.activeUsd)} (${fmtInt(b.agent.activeNoteIds.length)})</div>` +
+            `<div style="color:#f4a8c5;">Insured: ${fmtUsd(b.insuredUsd)} (${fmtInt(b.agent.insuredNoteIds.length)})</div>` +
+            `<div style="color:#8cb7dc;">USD: ${fmtUsd(b.usd)}</div>` +
+            `<div style="color:#a4b0c4;margin-top:3px;">Stocks: ${fmtUsd(stocks)} &middot; Loans: ${fmtUsd(b.agent.activeLoans)}</div>` +
+            (b.agent.penaltyDebtUsd > 0 ? `<div style="color:#ee7d9c;">Penalty Debt: ${fmtUsd(b.agent.penaltyDebtUsd)}</div>` : "");
+          const cx = padL + step * (lastBarHover + 0.5);
+          tip.style.left = `${Math.max(100, Math.min(w - 100, cx))}px`;
+          tip.style.top = `${Math.max(88, yOf(b.total) + 60)}px`;
+          tip.classList.add("visible");
+        }
+      }
+
+      /* Tiny crisp inline SVG sparkline for each stock ticker */
+      function buildSparklineSvg(history, up) {
+        const w = 84, h = 28, pad = 2;
+        if (history.length < 2) return "";
+        let min = history[0], max = history[0];
+        for (let i = 1; i < history.length; i++) {
+          if (history[i] < min) min = history[i];
+          if (history[i] > max) max = history[i];
+        }
+        const span = Math.max(0.01, max - min);
+        const pts = history.map((v, i) => {
+          const x = pad + (i / (history.length - 1)) * (w - pad * 2);
+          const y = h - pad - ((v - min) / span) * (h - pad * 2);
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(" ");
+        const color = up ? "#89e3c4" : "#ee7d9c";
+        return `<svg class="ticker-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline fill="none" stroke="${color}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" points="${pts}"/></svg>`;
+      }
+
+      /* ================================================================
+       * DOM RENDERING
+       * ================================================================ */
+      function renderAll() {
+        const supplyInfo = activeCirculatingCount();
+        const ledger = verifyLedgerIntegrity();
+
+        // Status & Ledger badge
+        updateControlsUi();
+        const ledgerPill = document.getElementById("ledgerPill");
+        ledgerPill.className = ledger.ok ? "pill mint" : "pill rose";
+        ledgerPill.textContent = ledger.ok ? "Ledger Balanced" : "Ledger Drift!";
+
+        // Shock banner
+        const banner = document.getElementById("shockBanner");
+        if (state.recessionActive) {
+          banner.classList.add("active");
+          document.getElementById("shockBannerText").textContent =
+            `Recession Shock active (${state.recessionDaysLeft}d remaining) — equities compressed, export FX throttled, loan shield margin calls & panic dollar exits engaged.`;
+          document.getElementById("shockIntensityPill").textContent = `Severity ${state.recessionSeverity}`;
+        } else {
+          banner.classList.remove("active");
+        }
+
+        // Timeline bar & KPIs (updated via updateClockUi for real-time date + smooth progress)
+        const monthDisp = state.day === 0 ? 1 : state.month;
+        document.getElementById("kpiDay").textContent = `M${String(monthDisp).padStart(2, "0")} · D${String(state.day).padStart(3, "0")}`;
+        updateClockUi();
+
+        document.getElementById("kpiGdp").textContent = fmtUsd(state.totalGdpUsd);
+        document.getElementById("kpiGdpSub").textContent = `Month ${monthDisp}: ${fmtUsd(state.monthlyGdpUsd)}`;
+
+        const velEl = document.getElementById("kpiVelocity");
+        velEl.textContent = `${state.lastVelocity.toFixed(2)}×`;
+        velEl.style.color = state.lastVelocity >= BREAKEVEN_VELOCITY ? "var(--mint)" : state.day === 0 ? "var(--text-primary)" : "var(--peach)";
+        document.getElementById("kpiVelocitySub").textContent = `BE ${BREAKEVEN_VELOCITY.toFixed(2)}× · ${state.lastVelocity >= BREAKEVEN_VELOCITY ? "solvent" : "stressed"}`;
+
+        document.getElementById("kpiSupply").textContent = `${fmtInt(supplyInfo.active)} ZR`;
+        document.getElementById("kpiSupplySub").textContent = `Ins ${fmtInt(supplyInfo.insured)} · Dst ${fmtInt(state.totalDestroyed)}`;
+
+        const poolEl = document.getElementById("kpiPool");
+        poolEl.textContent = fmtUsd(state.gdpRebatePool);
+        poolEl.style.color = state.gdpRebatePool < 2_500 ? "var(--rose)" : "var(--text-primary)";
+        document.getElementById("kpiPoolSub").textContent = `Pd $${fmtCompact(state.stats.rebatesPaidUsd)} · Rat $${fmtCompact(state.stats.rebatesDeniedByPoolUsd)}`;
+
+        document.getElementById("kpiRecalled").textContent = fmtInt(state.totalRecalled);
+        document.getElementById("kpiRecalledSub").textContent = `Grace (31–35d): ${fmtInt(supplyInfo.inGrace)}`;
+
+        const backingPct = supplyInfo.total > 0 ? (state.usdReserves / (supplyInfo.total * NOTE_FACE_USD)) * 100 : 0;
+        const resEl = document.getElementById("kpiReserves");
+        resEl.textContent = fmtUsd(state.usdReserves);
+        resEl.style.color = backingPct < 20 ? "var(--rose)" : backingPct < 35 ? "var(--peach)" : "var(--text-primary)";
+        document.getElementById("kpiReservesSub").textContent = `${backingPct.toFixed(1)}% back · Exit ${fmtCompact(state.stats.fxValveNotes)}`;
+
+        // Ticker strip
+        document.getElementById("tickerGrid").innerHTML = state.stocks.map((s) => {
+          const totalPct = ((s.price - s.basePrice) / s.basePrice) * 100;
+          const up = totalPct >= 0;
+          return `<div class="ticker-card">
+            <div class="ticker-left">
+              <span class="ticker-sym">${s.symbol}</span>
+              <span class="ticker-name">${s.name}</span>
+            </div>
+            ${buildSparklineSvg(s.history, up)}
+            <div class="ticker-right">
+              <div class="ticker-price">$${s.price.toFixed(2)}</div>
+              <div class="ticker-chg ${up ? "up" : "down"}">${up ? "+" : ""}${totalPct.toFixed(1)}%</div>
+            </div>
+          </div>`;
+        }).join("");
+
+        // Stress Scorecard
+        document.getElementById("scWash").textContent = `${fmtInt(state.stats.washTradesBlocked)} (${fmtCompact(state.stats.washNotesBlocked)} ZR)`;
+        document.getElementById("scDup").textContent = `${fmtInt(state.stats.duplicateRebatesBlocked)} ($${fmtCompact(state.stats.duplicateRebateUsdBlocked)})`;
+        document.getElementById("scRation").textContent = fmtUsd(state.stats.rebatesDeniedByPoolUsd);
+        document.getElementById("scHotPotato").textContent = fmtUsd(state.stats.hotPotatoVolUsd);
+        document.getElementById("scPenalties").textContent = fmtUsd(state.stats.penaltiesAssessedUsd);
+        document.getElementById("scShieldBlock").textContent = `${fmtInt(state.stats.shieldOverflowsBlocked + state.stats.expiredShieldBlocked)}`;
+        document.getElementById("scFxThrottle").textContent = fmtInt(state.stats.fxValveThrottles);
+        document.getElementById("scDestroyed").textContent = `${fmtInt(state.totalDestroyed)} ZR`;
+
+        // Whale concentration pill
+        const whaleZr = state.agents
+          .filter((a) => a.archetype === "whale")
+          .reduce((s, a) => s + a.activeNoteIds.length + a.insuredNoteIds.length, 0);
+        const whaleShare = supplyInfo.total > 0 ? (whaleZr / supplyInfo.total) * 100 : 0;
+        document.getElementById("giniPill").textContent = `Whale Share: ${whaleShare.toFixed(1)}%`;
+
+        const shortArch = { spender: "Spender", merchant: "Merchant", trader: "Trader/Arb", corporate: "Corporate", whale: "Whale" };
+        // Agent Table
+        const tbody = document.getElementById("agentTableBody");
+        tbody.innerHTML = state.agents.map((a) => {
+          const cap = maxShieldNotes(a);
+          const used = a.insuredNoteIds.length;
+          const pct = cap > 0 ? Math.min(100, (used / cap) * 100) : 0;
+          const stocks = stockValueOf(a);
+          const activeUsd = a.activeNoteIds.length * NOTE_FACE_USD;
+          return `<tr data-agent-id="${a.id}">
+            <td>
+              <div class="agent-cell">
+                <span class="agent-name">${a.name}</span>
+                <span class="agent-sub">${a.id.toUpperCase()} &middot; Dst ${fmtCompact(a.destroyed)}</span>
+              </div>
+            </td>
+            <td><span class="arch-badge arch-${a.archetype}" title="${a.label}">${shortArch[a.archetype] || a.label}</span></td>
+            <td class="num">
+              <div style="color:var(--mint);font-weight:700;">${fmtInt(a.activeNoteIds.length)}</div>
+              <div style="font-size:10px;color:var(--text-muted);">${fmtUsd(activeUsd)}</div>
+            </td>
+            <td class="shield-cell">
+              <div class="shield-text">
+                <span style="color:${cap > 0 ? "var(--pink)" : "var(--text-muted)"};">${fmtInt(used)}</span>
+                <span style="color:var(--text-muted);">/ ${fmtInt(cap)} ZR</span>
+              </div>
+              <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct.toFixed(1)}%;"></div></div>
+            </td>
+            <td class="num" style="color:${a.activeLoans > 0 ? "var(--lavender)" : "var(--text-muted)"};">${a.activeLoans > 0 ? fmtUsd(a.activeLoans) : "—"}</td>
+            <td class="num">
+              <div>${fmtUsd(a.usd)}</div>
+              ${a.penaltyDebtUsd > 1 ? `<span class="debt-tag">debt ${fmtUsd(a.penaltyDebtUsd)}</span>` : ""}
+            </td>
+            <td class="num" style="color:var(--text-secondary);">${fmtUsd(stocks)}</td>
+            <td class="num">
+              <span style="color:${a.warnings > 0 ? "var(--peach)" : "var(--text-muted)"};">${fmtInt(a.warnings)}</span>
+              ${a.graceNotesNow > 0 ? `<span class="grace-tag">${fmtInt(a.graceNotesNow)} grace</span>` : ""}
+            </td>
+            <td class="num" style="color:${a.recalls > 0 ? "var(--rose)" : "var(--text-muted)"};font-weight:${a.recalls > 0 ? "700" : "400"};">${fmtInt(a.recalls)}</td>
+          </tr>`;
+        }).join("");
+
+        // Event & Exploit Log
+        renderEventLog();
+
+        // Charts
+        drawLineChart();
+        drawBarChart();
+
+        // Update modal if open
+        if (selectedAgentId) renderModalContent(selectedAgentId);
+      }
+
+      function renderEventLog() {
+        const feed = document.getElementById("eventFeed");
+        const filtered = [];
+        for (let i = 0; i < state.logs.length && filtered.length < 180; i++) {
+          const ev = state.logs[i];
+          if (logFilter === "all") filtered.push(ev);
+          else if (logFilter === "recall" && (ev.category === "recall" || ev.category === "warning")) filtered.push(ev);
+          else if (ev.category === logFilter) filtered.push(ev);
+        }
+
+        if (filtered.length === 0) {
+          feed.innerHTML = `<div style="padding:18px;text-align:center;color:var(--text-muted);">No events match this filter yet.</div>`;
+          return;
+        }
+
+        const tagColor = (cat) => {
+          switch (cat) {
+            case "exploit": return "var(--pink)";
+            case "recall": return "var(--rose)";
+            case "warning": return "var(--peach)";
+            case "fx": return "var(--slate-blue)";
+            case "rebate": return "var(--mint)";
+            case "shock": return "var(--rose)";
+            case "shield": return "var(--lavender)";
+            default: return "var(--text-secondary)";
+          }
+        };
+
+        feed.innerHTML = filtered.map((ev) => `
+          <div class="event-item cat-${ev.category}">
+            <div class="event-top">
+              <span class="event-tag" style="color:${tagColor(ev.category)};">${ev.tag}</span>
+              <span class="event-day">M${ev.month} &middot; D${ev.day}</span>
+            </div>
+            <div class="event-msg">${ev.message}</div>
+          </div>
+        `).join("");
+      }
+
+      /* ================================================================
+       * AGENT SERIAL INSPECTOR MODAL
+       * ================================================================ */
+      function openModal(agentId) {
+        selectedAgentId = agentId;
+        renderModalContent(agentId);
+        document.getElementById("agentModal").classList.add("open");
+      }
+
+      function closeModal() {
+        selectedAgentId = null;
+        document.getElementById("agentModal").classList.remove("open");
+      }
+
+      function renderModalContent(agentId) {
+        const a = state.agentMap[agentId];
+        if (!a) return;
+        document.getElementById("modalTitle").textContent = a.name;
+        const badge = document.getElementById("modalArchBadge");
+        badge.className = `arch-badge arch-${a.archetype}`;
+        badge.textContent = a.label;
+
+        const cap = maxShieldNotes(a);
+        const stocks = stockValueOf(a);
+        document.getElementById("modalSubtitle").textContent =
+          `ID: ${a.id.toUpperCase()} · Active Loan Cap (5.8%): ${fmtUsd(a.activeLoans * INSURANCE_LOAN_CAP)} (${fmtInt(cap)} ZR) · Stocks: ${fmtUsd(stocks)}`;
+
+        // Sample up to 12 live active (oldest first), 6 insured, 6 recalled, 6 destroyed
+        const activeSamples = a.activeNoteIds.slice(-12).reverse().map((id) => state.notes[id]);
+        const insuredSamples = a.insuredNoteIds.slice(0, 6).map((id) => state.notes[id]);
+        const recalledSamples = a.recalledSample.slice(-6).reverse();
+        const destroyedSamples = a.destroyedSample.slice(-6).reverse();
+
+        const holdingsHtml = state.stocks.map((s) =>
+          `<div class="score-item"><span class="s-lbl">${s.symbol} Shares</span><span class="s-val" style="color:var(--mint);">${(a.shares[s.symbol] || 0).toFixed(1)}</span></div>`
+        ).join("");
+
+        document.getElementById("modalBody").innerHTML = `
+          <div class="modal-stats">
+            <div class="score-item"><span class="s-lbl">Rebates Earned</span><span class="s-val" style="color:var(--mint);">${fmtUsd(a.rebatesEarnedUsd)}</span></div>
+            <div class="score-item"><span class="s-lbl">1.5% Discounts</span><span class="s-val" style="color:var(--pink);">${fmtUsd(a.discountsSavedUsd)}</span></div>
+            <div class="score-item"><span class="s-lbl">Penalties Paid / Debt</span><span class="s-val" style="color:var(--rose);">${fmtUsd(a.penaltiesPaidUsd)} / ${fmtUsd(a.penaltyDebtUsd)}</span></div>
+            <div class="score-item"><span class="s-lbl">FX Exited</span><span class="s-val" style="color:var(--slate-blue);">${fmtInt(a.fxExitedZr)} ZR (${fmtUsd(a.fxExitedUsd)})</span></div>
+          </div>
+          <div class="modal-stats">
+            <div class="score-item"><span class="s-lbl">Wash Attempts</span><span class="s-val" style="color:var(--pink);">${fmtInt(a.washAttempts)}</span></div>
+            <div class="score-item"><span class="s-lbl">Dup. Rebate Blocks</span><span class="s-val" style="color:var(--pink);">${fmtInt(a.dupAttempts)}</span></div>
+            <div class="score-item"><span class="s-lbl">Shield Blocks</span><span class="s-val" style="color:var(--lavender);">${fmtInt(a.shieldBlocked)}</span></div>
+            <div class="score-item"><span class="s-lbl">Tx Volume</span><span class="s-val">${fmtUsd(a.txVolumeUsd)}</span></div>
+          </div>
+          <div class="modal-stats">${holdingsHtml}</div>
+
+          <div>
+            <div style="font-size:11.5px;font-weight:700;color:var(--mint);margin-bottom:6px;">Sample Active Serialized Notes (${fmtInt(a.activeNoteIds.length)} total)</div>
+            <div class="serial-grid">
+              ${activeSamples.length ? activeSamples.map((n) => `
+                <div class="serial-chip ${n.daysIdle > MONTH_DAYS ? "in-grace" : ""}">
+                  <strong style="color:${n.daysIdle > MONTH_DAYS ? "var(--peach)" : "var(--mint)"};">${n.serial}</strong>
+                  <span style="color:var(--text-secondary);">active &middot; idle ${n.daysIdle}d${n.daysIdle > MONTH_DAYS ? ` (grace ${n.daysIdle - MONTH_DAYS}/5)` : ""}</span>
+                  <span style="color:var(--text-muted);">$10 Act / $10 Plan${n.lastRebateMonth === state.month ? " &middot; rebated" : ""}</span>
+                </div>
+              `).join("") : `<span style="color:var(--text-muted);font-size:11.5px;">None active.</span>`}
+            </div>
+          </div>
+
+          ${insuredSamples.length ? `
+          <div>
+            <div style="font-size:11.5px;font-weight:700;color:var(--pink);margin-bottom:6px;">Sample Insured Shield Notes (${fmtInt(a.insuredNoteIds.length)} / ${fmtInt(cap)} cap)</div>
+            <div class="serial-grid">
+              ${insuredSamples.map((n) => `
+                <div class="serial-chip status-insured">
+                  <strong style="color:var(--pink);">${n.serial}</strong>
+                  <span style="color:var(--text-secondary);">insured (exempt) &middot; frozen ${n.daysIdle}d</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>` : ""}
+
+          ${(recalledSamples.length || destroyedSamples.length) ? `
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div>
+              <div style="font-size:11.5px;font-weight:700;color:var(--rose);margin-bottom:6px;">Recent Recalled Serials (${fmtInt(a.recalls)} total)</div>
+              <div class="serial-grid">
+                ${recalledSamples.length ? recalledSamples.map((s) => `<div class="serial-chip status-recalled"><strong style="color:var(--rose);">${s}</strong><span style="color:var(--text-muted);">invalidated / re-issued</span></div>`).join("") : `<span style="color:var(--text-muted);font-size:11px;">None</span>`}
+              </div>
+            </div>
+            <div>
+              <div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);margin-bottom:6px;">Recent Destroyed Serials (${fmtInt(a.destroyed)} total)</div>
+              <div class="serial-grid">
+                ${destroyedSamples.length ? destroyedSamples.map((s) => `<div class="serial-chip status-destroyed"><strong style="color:var(--text-secondary);">${s}</strong><span style="color:var(--text-muted);">retired / expired</span></div>`).join("") : `<span style="color:var(--text-muted);font-size:11px;">None</span>`}
+              </div>
+            </div>
+          </div>` : ""}
+        `;
+      }
+
+      /* ================================================================
+       * EXPORT JSON / CSV
+       * ================================================================ */
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function buildExportSummary() {
+        const supply = activeCirculatingCount();
+        return {
+          exportedAt: new Date().toISOString(),
+          clockConfig: {
+            mode: clockMode,
+            irlDurationDays,
+            deviceYearDays: getDeviceYearDays(),
+            irlStartTimeIso: new Date(irlStartTimeMs).toISOString(),
+            projectedEndIso: new Date(irlStartTimeMs + irlDurationDays * REAL_DAY_MS).toISOString(),
+            hoursPerVirtualDay: Number((msPerVirtualDay() / 3_600_000).toFixed(4)),
+            cutoffIrlDays: Number(((msPerVirtualDay() * MONTH_DAYS) / REAL_DAY_MS).toFixed(4)),
+            graceIrlDays: Number(((msPerVirtualDay() * GRACE_PERIOD_DAYS) / REAL_DAY_MS).toFixed(4)),
+            rngSeed,
+            shockDays
+          },
+          rules: {
+            noteFaceUsd: NOTE_FACE_USD,
+            activeHalfUsd: ACTIVE_HALF_USD,
+            planHalfUsd: PLAN_HALF_USD,
+            domesticDiscountRate: DOMESTIC_DISCOUNT_RATE,
+            planHalfRebateRate: PLAN_REBATE_RATE,
+            planHalfPenaltyUsd: PLAN_PENALTY_USD,
+            gdpTaxCaptureRate: GDP_TAX_CAPTURE_RATE,
+            fxExitSpreadRate: FX_EXIT_SPREAD_RATE,
+            fxDailyReserveCap: FX_DAILY_RESERVE_CAP,
+            seriousLoanInsuranceCap: INSURANCE_LOAN_CAP,
+            monthDays: MONTH_DAYS,
+            gracePeriodDays: GRACE_PERIOD_DAYS,
+            recallDayThreshold: RECALL_DAY_THRESHOLD
+          },
+          summary: {
+            day: state.day,
+            month: state.month,
+            initialSupplyZr: state.initialSupply,
+            activeSupplyZr: supply.active,
+            insuredSupplyZr: supply.insured,
+            totalReissuedZr: state.totalReissued,
+            totalRecalledZr: state.totalRecalled,
+            totalDestroyedZr: state.totalDestroyed,
+            totalGdpUsd: Number(state.totalGdpUsd.toFixed(2)),
+            finalVelocityMonthly: Number(state.lastVelocity.toFixed(3)),
+            gdpRebatePoolUsd: Number(state.gdpRebatePool.toFixed(2)),
+            usdReservesUsd: Number(state.usdReserves.toFixed(2)),
+            recessionShocks: state.shockMarkers,
+            ledgerIntegrity: verifyLedgerIntegrity(),
+            stats: state.stats
+          },
+          stocks: state.stocks.map((s) => ({
+            symbol: s.symbol,
+            name: s.name,
+            basePrice: s.basePrice,
+            finalPrice: Number(s.price.toFixed(2)),
+            pctChange: Number((((s.price - s.basePrice) / s.basePrice) * 100).toFixed(2))
+          })),
+          monthlySeries: state.monthlyHistory,
+          agents: state.agents.map((a) => ({
+            id: a.id,
+            name: a.name,
+            archetype: a.label,
+            activeZr: a.activeNoteIds.length,
+            insuredZr: a.insuredNoteIds.length,
+            shieldCapZr: maxShieldNotes(a),
+            activeLoansUsd: a.activeLoans,
+            usdBalance: Number(a.usd.toFixed(2)),
+            stockPortfolioUsd: Number(stockValueOf(a).toFixed(2)),
+            warnings: a.warnings,
+            notesInGrace: a.graceNotesNow,
+            recalls: a.recalls,
+            destroyed: a.destroyed,
+            rebatesEarnedUsd: Number(a.rebatesEarnedUsd.toFixed(2)),
+            discountsSavedUsd: Number(a.discountsSavedUsd.toFixed(2)),
+            penaltiesPaidUsd: Number(a.penaltiesPaidUsd.toFixed(2)),
+            penaltyDebtUsd: Number(a.penaltyDebtUsd.toFixed(2)),
+            fxExitedZr: a.fxExitedZr,
+            washAttempts: a.washAttempts,
+            duplicateRebateBlocks: a.dupAttempts,
+            shieldBlocks: a.shieldBlocked,
+            sampleRecalledSerials: a.recalledSample.slice(0, 10),
+            sampleDestroyedSerials: a.destroyedSample.slice(0, 10)
+          })),
+          recentEvents: state.logs.slice(0, 150)
+        };
+      }
+
+      function exportJson() {
+        const data = buildExportSummary();
+        downloadFile(`zurus-simulation-day-${state.day}.json`, JSON.stringify(data, null, 2), "application/json");
+      }
+
+      function exportCsv() {
+        const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const lines = [];
+        lines.push("# Zurus 12-Month Summary");
+        lines.push(["Day", "Month", "TotalGDP_USD", "Velocity_Mo", "ActiveSupply_ZR", "Insured_ZR", "RebatePool_USD", "Recalled_ZR", "Destroyed_ZR", "USDReserves_USD", "Shocks"].join(","));
+        const info = activeCirculatingCount();
+        lines.push([
+          state.day, state.month, state.totalGdpUsd.toFixed(2), state.lastVelocity.toFixed(3),
+          info.active, info.insured, state.gdpRebatePool.toFixed(2), state.totalRecalled,
+          state.totalDestroyed, state.usdReserves.toFixed(2), state.shockMarkers.length
+        ].join(","));
+        lines.push("");
+        lines.push("# Monthly Time Series");
+        lines.push(["Month", "Day", "MonthlyGDP_USD", "CumulativeGDP_USD", "RebatePool_USD", "USDReserves_USD", "Velocity_Mo", "ActiveSupply_ZR", "RecalledTotal", "DestroyedTotal"].join(","));
+        for (const m of state.monthlyHistory) {
+          lines.push([
+            m.month, m.day, m.monthlyGdp.toFixed(2), m.cumGdp.toFixed(2), m.rebatePool.toFixed(2),
+            m.usdReserves.toFixed(2), m.velocity.toFixed(3), m.activeSupply, m.recalledTotal, m.destroyedTotal
+          ].join(","));
+        }
+        lines.push("");
+        lines.push("# Agents");
+        lines.push(["ID", "Name", "Archetype", "ActiveZR", "InsuredZR", "ShieldCapZR", "ActiveLoansUSD", "USDBalance", "StockPortfolioUSD", "Warnings", "GraceNow", "Recalls", "Destroyed", "RebatesEarnedUSD", "PenaltiesPaidUSD", "PenaltyDebtUSD", "WashAttempts", "DupRebateBlocks"].join(","));
+        for (const a of state.agents) {
+          lines.push([
+            esc(a.id), esc(a.name), esc(a.label), a.activeNoteIds.length, a.insuredNoteIds.length,
+            maxShieldNotes(a), a.activeLoans, a.usd.toFixed(2), stockValueOf(a).toFixed(2),
+            a.warnings, a.graceNotesNow, a.recalls, a.destroyed, a.rebatesEarnedUsd.toFixed(2),
+            a.penaltiesPaidUsd.toFixed(2), a.penaltyDebtUsd.toFixed(2), a.washAttempts, a.dupAttempts
+          ].join(","));
+        }
+        downloadFile(`zurus-simulation-day-${state.day}.csv`, lines.join("\n"), "text/csv;charset=utf-8");
+      }
+
+      /* ================================================================
+       * EVENT LISTENERS
+       * ================================================================ */
+      function wireEvents() {
+        document.getElementById("btnStartPause").addEventListener("click", () => {
+          if (running) stopPlayback();
+          else startPlayback();
+        });
+        document.getElementById("btnReset").addEventListener("click", resetSimulation);
+        document.getElementById("btnInstant").addEventListener("click", finishAllMonths);
+        document.getElementById("btnShock").addEventListener("click", triggerRecessionShock);
+        document.getElementById("btnExportJson").addEventListener("click", exportJson);
+        document.getElementById("btnExportCsv").addEventListener("click", exportCsv);
+
+        document.querySelectorAll("[data-speed]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            speed = Number(btn.dataset.speed);
+            document.querySelectorAll("[data-speed]").forEach((b) => b.classList.toggle("active", b === btn));
+            if (clockMode !== "sandbox") {
+              clockMode = "sandbox";
+              stopIrlHeartbeat();
+              saveClockState();
+            }
+            if (running) startPlayback();
+            else {
+              updateControlsUi();
+              updateClockUi();
+            }
+          });
+        });
+
+        document.getElementById("btnIrlMode").addEventListener("click", () => {
+          setClockMode(clockMode === "irl" ? "sandbox" : "irl");
+        });
+
+        document.querySelectorAll("[data-irl-days]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const val = btn.dataset.irlDays === "year" ? getDeviceYearDays() : Number(btn.dataset.irlDays);
+            applyIrlDuration(val);
+          });
+        });
+
+        document.getElementById("irlDaysForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const input = document.getElementById("irlDaysInput");
+          if (!applyIrlDuration(input.value)) {
+            input.value = formatIrlDays(irlDurationDays);
+          }
+        });
+
+        document.getElementById("irlDaysInput").addEventListener("change", (e) => {
+          if (!applyIrlDuration(e.target.value)) {
+            e.target.value = formatIrlDays(irlDurationDays);
+          }
+        });
+
+        document.getElementById("btnGdpMonthly").addEventListener("click", () => {
+          gdpChartMode = "monthly";
+          document.getElementById("btnGdpMonthly").classList.add("active");
+          document.getElementById("btnGdpCum").classList.remove("active");
+          document.getElementById("gdpLegendLabel").textContent = "Mo. GDP";
+          drawLineChart();
+        });
+        document.getElementById("btnGdpCum").addEventListener("click", () => {
+          gdpChartMode = "cumulative";
+          document.getElementById("btnGdpCum").classList.add("active");
+          document.getElementById("btnGdpMonthly").classList.remove("active");
+          document.getElementById("gdpLegendLabel").textContent = "Cum. GDP";
+          drawLineChart();
+        });
+
+        document.getElementById("logFilters").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-filter]");
+          if (!btn) return;
+          logFilter = btn.dataset.filter;
+          document.querySelectorAll(".filter-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          renderEventLog();
+        });
+
+        document.getElementById("agentTableBody").addEventListener("click", (e) => {
+          const row = e.target.closest("tr[data-agent-id]");
+          if (row) openModal(row.dataset.agentId);
+        });
+
+        document.getElementById("btnCloseModal").addEventListener("click", closeModal);
+        document.getElementById("agentModal").addEventListener("click", (e) => {
+          if (e.target.id === "agentModal") closeModal();
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") closeModal();
+        });
+
+        // Interactive hover on Line Chart
+        const lineCanvas = document.getElementById("lineChart");
+        lineCanvas.addEventListener("mousemove", (e) => {
+          const rect = lineCanvas.getBoundingClientRect();
+          const relX = (e.clientX - rect.left - 56) / Math.max(1, rect.width - 114);
+          if (relX >= 0 && relX <= 1) {
+            const maxFrac = state.day / TOTAL_DAYS;
+            lastLineHover = maxFrac > 0 ? Math.min(1, relX / maxFrac) : 0;
+            drawLineChart();
+          }
+        });
+        lineCanvas.addEventListener("mouseleave", () => {
+          lastLineHover = null;
+          document.getElementById("lineTooltip").classList.remove("visible");
+          drawLineChart();
+        });
+
+        // Interactive hover on Bar Chart
+        const barCanvas = document.getElementById("barChart");
+        barCanvas.addEventListener("mousemove", (e) => {
+          const rect = barCanvas.getBoundingClientRect();
+          const relX = e.clientX - rect.left - 56;
+          const plotW = Math.max(1, rect.width - 70);
+          const idx = Math.floor((relX / plotW) * state.agents.length);
+          if (idx >= 0 && idx < state.agents.length) {
+            lastBarHover = idx;
+            drawBarChart();
+          }
+        });
+        barCanvas.addEventListener("mouseleave", () => {
+          lastBarHover = null;
+          document.getElementById("barTooltip").classList.remove("visible");
+          drawBarChart();
+        });
+
+        window.addEventListener("resize", () => {
+          drawLineChart();
+          drawBarChart();
+        });
+      }
+
+      // Expose core modular functions cleanly for inspection/debugging
+      window.ZurusSim = {
+        generateSerial,
+        tickDay,
+        executeTrade,
+        routeToInsurance,
+        exchangeToDollars,
+        runAgentBehavior,
+        triggerRecessionShock,
+        verifyLedgerIntegrity,
+        applyIrlDuration,
+        setClockMode,
+        syncToDeviceClock,
+        getClockConfig: () => ({
+          clockMode,
+          irlDurationDays,
+          deviceYearDays: getDeviceYearDays(),
+          irlStartTimeMs,
+          msPerVirtualDay: msPerVirtualDay(),
+          rngSeed,
+          shockDays: shockDays.slice()
+        }),
+        getState: () => state
+      };
+
+      wireEvents();
+      const rulesEl = document.getElementById("rulesRebateText");
+      if (rulesEl) {
+        rulesEl.innerHTML =
+          `Domestic spending before the 30-day cutoff earns a <code>${(DOMESTIC_DISCOUNT_RATE * 100).toFixed(1)}%</code> buyer discount (<code>$${(NOTE_FACE_USD * DOMESTIC_DISCOUNT_RATE).toFixed(2)}/ZR</code>) ` +
+          `and a <code>${(PLAN_REBATE_RATE * 100).toFixed(0)}%</code> Plan Half rebate (<code>$${PLAN_REBATE_USD.toFixed(2)}/ZR</code>, once per note per month) funded strictly by ` +
+          `the GDP Rebate Pool (<code>${(GDP_TAX_CAPTURE_RATE * 100).toFixed(1)}%</code> activity tax capture + <code>${(FX_EXIT_SPREAD_RATE * 100).toFixed(1)}%</code> FX exit spread + <code>100%</code> ` +
+          `of expired <code>$${PLAN_PENALTY_USD.toFixed(2)}</code> penalties). Pool self-funds only above <code>~${BREAKEVEN_VELOCITY.toFixed(2)}&times;/mo</code> velocity.`;
+      }
+      bootstrapSimulation();
+    })();
+  </script>
+</body>
+</html>
