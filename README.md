@@ -40,9 +40,9 @@ Four fictional stocks (`ACME`, `VORTEX`, `GRID`, `NOVA`) trade peer-to-peer with
 
 ## Real-Time Device Clock & Playback Controls
 
-- **IRL Clock Sync (default):** Maps all **360 virtual days** directly to **1 real calendar year of device time** (`365` days, or `366` in leap years).
+- **IRL Clock Sync (default, instant live start):** Maps all **360 virtual days** directly to **1 real calendar year of device time** (`365` days, or `366` in leap years). On first load, it auto-starts immediately on **Day 1 (`M01 · D001`)** anchored to a shared UTC deployment epoch (`2026-12-22T18:10:00Z`) and deterministic seed so every visitor joins the same live ticking Zurus economy immediately without clicking Start (clicking `Reset` starts a fresh personal run on Day 1).
 - **Adjustable IRL Duration:** Switch between presets (`1 Yr`, `180d`, `90d`, `30d`, `7d`, `1d`) or enter any custom value from `0.01` days (`14.4 min` full year, `2.4s / ZR day`) to `3650` days. Extending duration re-anchors the start timestamp so completed virtual days never rewind; shortening catches up seamlessly.
-- **Deterministic Reload Persistence:** Uses a seeded `Mulberry32` PRNG and stores compact clock/seed/shock metadata in `localStorage` (`zurus_sim_clock_v1`), replaying bit-for-bit identically across page reloads without bloating browser storage.
+- **Deterministic Reload & Tab-Wake Persistence:** Uses a seeded `Mulberry32` PRNG, a `visibilitychange` wake-up sync, and stores compact clock/seed/shock metadata in `localStorage` (`zurus_sim_clock_v2`), replaying bit-for-bit identically across page reloads without bloating browser storage.
 - **Sandbox Playback:** Use `1×`, `5×`, or **`Finish 12 Mo`** anytime to jump out of wall-clock mode and stress-test full runs immediately.
 - **Recession Shock & Export:** Stackable **`Trigger Recession Shock`** crashes stocks, cuts export FX inflows, squeezes loan shields, sparks panic dollar exits, and destroys defaulted expired Plan Half obligations. Export summaries as **JSON** or **CSV**.
 

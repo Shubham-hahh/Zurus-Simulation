@@ -155,6 +155,13 @@
       border-radius: 50%;
       background: var(--mint);
     }
+    .pill-dot.live {
+      animation: pulseLive 1.8s ease-in-out infinite;
+    }
+    @keyframes pulseLive {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.82); }
+    }
 
     .pill.mint { border-color: rgba(137, 227, 196, 0.38); background: var(--mint-soft); color: var(--mint); }
     .pill.rose { border-color: rgba(238, 125, 156, 0.4); background: var(--rose-soft); color: var(--rose); }
@@ -1311,7 +1318,10 @@
       const TOTAL_MONTHS = 12;
       const TOTAL_DAYS = MONTH_DAYS * TOTAL_MONTHS; // 360 virtual days
       const REAL_DAY_MS = 86_400_000;
-      const CLOCK_STORAGE_KEY = "zurus_sim_clock_v1";
+      const CLOCK_STORAGE_KEY = "zurus_sim_clock_v2";
+      const DEPLOY_EPOCH_ISO = "2026-12-22T18:10:00Z"; // Shared launch epoch so deployed pages start live & synced
+      const DEPLOY_EPOCH_MS = Date.parse(DEPLOY_EPOCH_ISO);
+      const DEPLOY_SEED = 0x20261222;
       const MIN_IRL_DAYS = 0.01;                 // 14.4 min full year (2.4s / ZR day)
       const MAX_IRL_DAYS = 3650;                 // up to 10 real years
       const GRACE_PERIOD_DAYS = 5;               // Days 31..35 = grace; Day 36 (Day 6) = recall
@@ -1414,8 +1424,16 @@
         return (irlDurationDays * REAL_DAY_MS) / TOTAL_DAYS;
       }
 
+      function computeTargetIrlDay(nowMs = Date.now()) {
+        const totalMs = irlDurationDays * REAL_DAY_MS;
+        const elapsedMs = Math.max(0, nowMs - irlStartTimeMs);
+        // 1-indexed live day: Day 1 starts immediately on deploy so the dashboard is live from second 0
+        return Math.min(TOTAL_DAYS, Math.floor((elapsedMs / totalMs) * TOTAL_DAYS) + 1);
+      }
+
       function virtualDayToDate(vDay) {
-        return new Date(irlStartTimeMs + (vDay / TOTAL_DAYS) * irlDurationDays * REAL_DAY_MS);
+        const offsetDays = Math.max(0, vDay - 1);
+        return new Date(irlStartTimeMs + (offsetDays / TOTAL_DAYS) * irlDurationDays * REAL_DAY_MS);
       }
 
       function clampIrlDays(v) {
@@ -2865,7 +2883,7 @@
         if (timerId !== null) clearInterval(timerId);
         if (clockMode === "irl") {
           // Re-anchor cleanly from current state.day so Resume continues smoothly on device time
-          irlStartTimeMs = Date.now() - (state.day / TOTAL_DAYS) * irlDurationDays * REAL_DAY_MS;
+          irlStartTimeMs = Date.now() - (Math.max(0, state.day - 1) / TOTAL_DAYS) * irlDurationDays * REAL_DAY_MS;
           saveClockState();
           startIrlHeartbeat();
           syncToDeviceClock(true);
@@ -2899,9 +2917,7 @@
 
       function syncToDeviceClock(shouldRender = true) {
         if (!state || clockMode !== "irl") return 0;
-        const totalMs = irlDurationDays * REAL_DAY_MS;
-        const elapsedMs = Math.max(0, Date.now() - irlStartTimeMs);
-        const targetDay = Math.min(TOTAL_DAYS, Math.floor((elapsedMs / totalMs) * TOTAL_DAYS));
+        const targetDay = computeTargetIrlDay();
         let advanced = 0;
         while (state.day < targetDay) {
           if (!tickDay()) break;
@@ -2925,9 +2941,10 @@
             clearInterval(timerId);
             timerId = null;
           }
-          irlStartTimeMs = Date.now() - (state.day / TOTAL_DAYS) * irlDurationDays * REAL_DAY_MS;
+          irlStartTimeMs = Date.now() - (Math.max(0, state.day - 1) / TOTAL_DAYS) * irlDurationDays * REAL_DAY_MS;
           running = state.day < TOTAL_DAYS;
           startIrlHeartbeat();
+          syncToDeviceClock(false);
           saveClockState();
           addLog(
             "market",
@@ -2963,10 +2980,10 @@
         const newTotalMs = irlDurationDays * REAL_DAY_MS;
 
         if (state && clockMode === "irl") {
-          const targetAtOldAnchor = Math.min(TOTAL_DAYS, Math.floor((Math.max(0, now - irlStartTimeMs) / newTotalMs) * TOTAL_DAYS));
+          const targetAtOldAnchor = computeTargetIrlDay(now);
           if (targetAtOldAnchor < state.day) {
             // Re-anchor backwards so extending IRL duration never rewinds completed virtual days
-            irlStartTimeMs = now - (state.day / TOTAL_DAYS) * newTotalMs;
+            irlStartTimeMs = now - (Math.max(0, state.day - 1) / TOTAL_DAYS) * newTotalMs;
           } else if (running && targetAtOldAnchor > state.day) {
             syncToDeviceClock(false);
           }
@@ -3025,6 +3042,8 @@
           `Minted <code>${fmtInt(state.initialSupply)} ZR</code> (<code>${fmtUsd(state.initialSupply * NOTE_FACE_USD)}</code> face value) across 12 agents. 2 whales hold <code>79.9%</code> of supply. Mapped to <code>${formatIrlDays(irlDurationDays)}</code> IRL days (<code>1 ZR day = ${formatDurationCompact(msPerVirtualDay())}</code>).`
         );
         if (clockMode === "irl") {
+          // Immediately run Day 1 so the IRL clock opens live with active economy data
+          tickDay();
           running = true;
           startIrlHeartbeat();
         }
@@ -3034,15 +3053,12 @@
 
       function bootstrapSimulation() {
         const saved = loadClockState();
-        const yearDays = getDeviceYearDays();
+        const yearDays = getDeviceYearDays(new Date(DEPLOY_EPOCH_MS));
         if (saved) {
           clockMode = saved.clockMode;
           irlDurationDays = saved.irlDurationDays;
           irlStartTimeMs = saved.irlStartTimeMs;
-          const totalMs = irlDurationDays * REAL_DAY_MS;
-          const targetDay = clockMode === "irl"
-            ? Math.min(TOTAL_DAYS, Math.floor((Math.max(0, Date.now() - irlStartTimeMs) / totalMs) * TOTAL_DAYS))
-            : saved.savedDay;
+          const targetDay = clockMode === "irl" ? computeTargetIrlDay() : saved.savedDay;
           replayFromSeed(saved.rngSeed, targetDay, saved.shockDays);
           if (clockMode === "irl") {
             running = state.day < TOTAL_DAYS;
@@ -3058,9 +3074,21 @@
           saveClockState();
           renderAll();
         } else {
+          // First visit on deployment: auto-start shared real-time IRL year immediately on Day 1!
           clockMode = "irl";
           irlDurationDays = yearDays;
-          resetSimulation();
+          irlStartTimeMs = DEPLOY_EPOCH_MS;
+          const targetDay = computeTargetIrlDay();
+          replayFromSeed(DEPLOY_SEED, targetDay, []);
+          running = state.day < TOTAL_DAYS;
+          startIrlHeartbeat();
+          addLog(
+            "market",
+            "LIVE DEPLOYMENT ACTIVE",
+            `IRL Clock started automatically from shared deploy epoch <code>${DEPLOY_EPOCH_ISO.slice(0, 10)}</code> (<code>${yearDays}</code> IRL days = <code>360</code> virtual days). Day <code>${state.day}</code> is live now.`
+          );
+          saveClockState();
+          renderAll();
         }
       }
 
@@ -3106,7 +3134,7 @@
             countdownEl.style.color = "var(--pink)";
           } else if (clockMode === "irl") {
             const elapsed = Math.max(0, Date.now() - irlStartTimeMs);
-            const nextBoundaryMs = (state.day + 1) * dayMs;
+            const nextBoundaryMs = state.day * dayMs;
             const remMs = Math.max(0, nextBoundaryMs - elapsed);
             countdownEl.textContent = running ? formatClockSpan(remMs) : "Paused";
             countdownEl.style.color = running ? "var(--mint)" : "var(--peach)";
@@ -3152,7 +3180,8 @@
         const dotColor = state.recessionActive ? "var(--rose)" : done ? "var(--pink)" : running ? "var(--mint)" : "var(--text-muted)";
         const modeTag = clockMode === "irl" ? "IRL Sync" : `Sandbox ${speed}×`;
         const label = state.recessionActive ? `Shock #${state.recessionSeverity}` : done ? "Complete" : running ? modeTag : state.day > 0 ? "Paused" : "Ready";
-        statusPill.innerHTML = `<span class="pill-dot" style="background:${dotColor};"></span>${label}`;
+        const dotClass = running && !done ? "pill-dot live" : "pill-dot";
+        statusPill.innerHTML = `<span class="${dotClass}" style="background:${dotColor};"></span>${label}`;
       }
 
       /* ================================================================
@@ -4037,6 +4066,14 @@
         window.addEventListener("resize", () => {
           drawLineChart();
           drawBarChart();
+        });
+
+        // Immediately catch up elapsed device time whenever the tab becomes visible again
+        document.addEventListener("visibilitychange", () => {
+          if (!document.hidden && clockMode === "irl" && running) {
+            syncToDeviceClock(true);
+            updateClockUi();
+          }
         });
       }
 
